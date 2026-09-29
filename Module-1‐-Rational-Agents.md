@@ -186,7 +186,7 @@ Specifying the task environment is the foundational first step in rational agent
 The **performance measure** evaluates the quantitative success of an agent's behavior in achieving its intended objective. A critical failure mode in agent design is **performance measure misalignment**, which occurs when the formal mathematical objective given to the agent does not capture all necessary real-world constraints or human values.
 
 When a performance measure is misaligned, a rational agent will rigorously maximize the specified objective function, often producing unintended or disastrous real-world outcomes.
-* *Example (Self-Driving Vehicle)*: If an autonomous vehicle is programmed with a performance measure that solely optimizes speed ($\arg\max\limits_{a} v$), the agent acts rationally relative to its function by driving as fast as possible, ignoring passenger comfort, traffic legality, and safety.
+* *Example (Self-Driving Vehicle)*: If an autonomous vehicle is programmed with a performance measure that solely optimizes speed ($\underset{a}{\mathrm{argmax}}~v$), the agent acts rationally relative to its function by driving as fast as possible, ignoring passenger comfort, traffic legality, and safety.
 * *Mathematical Formalization of Multi-Metric Alignment*: To prevent misalignment, composite performance measures $P_M(s)$ must balance trade-offs across multiple competing evaluation metrics $M_k(s)$ using appropriate weighting coefficients $w_k$:
 
 $$P_M(s) = \sum\limits_{k=1}^{K} w_k M_k(s)$$
