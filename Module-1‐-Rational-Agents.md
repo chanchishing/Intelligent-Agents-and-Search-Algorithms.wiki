@@ -285,3 +285,126 @@ The **PEAS** framework is a structured methodology used by AI engineers to speci
 * **Actuators**: Diagnostic reports, clinical treatment recommendations, automated prescription alerts, and follow-up procedure requests.
 * **Sensors**: Patient electronic health records (EHR), lab test results, vital sign monitors, MRI/CT imaging data, and physical symptom questionnaires.
 
+# 4. Classification and Architectures of Agent Programs
+
+## 4.1 Four Fundamental Agent Architectures
+
+### 4.1.1 Simple Reflex Agents
+Simple reflex agents represent the foundational and computationally simplest class of agent architectures. They function as direct stimulus-response machines, selecting actions based exclusively on the current percept $\overrightarrow{p}_t$ without considering past percept history or future state consequences.
+
+* **Core Decision Mechanism**: Behavior is governed by pre-programmed **condition-action rules** (also known as `IF-THEN` rules).
+* **Mathematical Formalization**: The agent function maps the current percept directly to an action space $A$:
+
+$$f: P \rightarrow A$$
+
+$$\overrightarrow{a}_t = f(\overrightarrow{p}_t)$$
+
+* **Key Characteristics**:
+  * **Memoryless Operation**: The agent maintains no internal state memory ($\overrightarrow{s}_t$ is non-existent or trivial).
+  * **Strengths**: Exceptionally fast computation time, minimal execution memory footprint, and implementation simplicity.
+  * **Weaknesses & Failure Modes**: Completely incapable of handling partially observable environments. In non-deterministic or unobserved settings, simple reflex agents frequently enter infinite looping behavior because they cannot detect that a state has been previously visited.
+* **Concrete Examples**:
+  * *Thermostat*: Executes rule `IF temperature < threshold THEN turn ON heater`.
+  * *Video Game Enemy*: Executes rule `IF player is visible THEN move towards player`.
+
+### 4.1.2 Model-Based Reflex Agents
+Model-based reflex agents address the primary failure mode of simple reflex agents—partial observability—by maintaining an **internal state model** of the world. This internal memory allows the agent to track unobserved aspects of the current environment state.
+
+* **Core Decision Mechanism**: Combines the incoming percept with its internal memory, using two knowledge bases to update its internal state representation $\overrightarrow{s}_t$:
+  1. **Transition Model**: Knowledge of how the world evolves independently of the agent and how the agent's own actions affect the world ($P(\overrightarrow{s}_t \mid \overrightarrow{s}\_{t-1}, \overrightarrow{a}\_{t-1})$ ).
+  2. **Sensor Model**: Knowledge of how state aspects are reflected in sensory observations.
+* **Mathematical Formalization**: The agent updates its internal state vector $\overrightarrow{s}_t$ using a state update function $g$, and then selects an action based on the state:
+
+$$\overrightarrow{s}_t = g(\overrightarrow{s}_{t-1}, \overrightarrow{a}_{t-1}, \overrightarrow{p}_t)$$
+
+$$f: S \rightarrow A$$
+
+$$\overrightarrow{a}_t = f(\overrightarrow{s}_t)$$
+
+* **Mathematical Intuition**: Because raw percepts $\overrightarrow{p}\_t$ provide incomplete information about the true world state, the function $g$ combines historical state memory $\overrightarrow{s}\_{t-1}$, prior executed maneuver $\overrightarrow{a}\_{t-1}$, and new observation $\overrightarrow{p}\_t$ to construct a hidden state estimate $\overrightarrow{s}\_t$.
+* **Concrete Example**:
+  * *Robot Vacuum Cleaner*: On a discrete $2 \times 2$ grid environment, a model-based vacuum agent maintains a state model recording which squares have already been cleaned. Even if the current sensor cannot view an adjacent room, its internal memory confirms whether that square requires cleaning, preventing redundant movements.
+
+### 4.1.3 Goal-Based Agents
+Goal-based agents expand upon model-based architectures by incorporating explicit **goal definitions** ($G \subset S$) to guide decision-making. Rather than reacting solely to current states using fixed condition-action rules, goal-based agents combine state tracking with forward-looking planning.
+
+* **Core Decision Mechanism**: The agent evaluates prospective future states resulting from candidate action sequences, selecting maneuvers that establish a path to a goal state $s_g \in G$.
+* **Integration of Search and Planning Algorithms**: Goal-based decision-making relies directly on search space exploration. The agent projects forward through a sequence of length $k$:
+
+$$\text{Find } (\overrightarrow{a}_1, \overrightarrow{a}_2, \dots, \overrightarrow{a}_k) \text{ such that } g(\overrightarrow{s}_0, \overrightarrow{a}_1, \dots, \overrightarrow{a}_k) \in G$$
+
+* **Key Characteristics**:
+  * **Flexibility**: Highly adaptable to changing conditions. If the objective changes (e.g., a new target destination), the agent simply updates its goal set $G$ and re-runs its planning algorithm without requiring code re-writing.
+  * **Computational Cost**: More computationally intensive than reflex agents due to multi-step forward tree expansion and search graph traversal.
+* **Concrete Example**:
+  * *Route Finding / Navigation Application*: Given a starting location $\overrightarrow{s}_0$ and destination $\overrightarrow{s}_g$, the navigation agent evaluates candidate road segments, maneuvers around traffic obstacles, and selects a sequence of turns that guarantees arrival at the destination.
+
+### 4.1.4 Utility-Based Agents
+While goal-based agents distinguish binary outcomes (goal reached vs. goal not reached), real-world environments often present multiple competing paths to a goal that are not equally desirable. Utility-based agents resolve this by utilizing a continuous **Utility Function** ($U: S \rightarrow \mathbb{R}$) to quantify state quality, trade-offs, and preferences.
+
+* **Core Decision Mechanism**: Measures "how good" or "how desirable" each candidate state is, enabling optimal decision-making when goals conflict or carry varying risks and costs.
+* **Decision Criterion under Uncertainty**: Evaluates expected utility $E[U]$ across non-deterministic state transitions and selects the action that maximizes this metric:
+
+$$\overrightarrow{a}^* = \underset{\overrightarrow{a} \in A}{\mathrm{argmax}} \sum\limits_{\overrightarrow{s}' \in S} P(\overrightarrow{s}' \mid \overrightarrow{s}, \overrightarrow{a}) U(\overrightarrow{s}')$$
+
+* **Mathematical Intuition**: $P(\overrightarrow{s}' \mid \overrightarrow{s}, \overrightarrow{a})$ represents the transition probability of reaching state $\overrightarrow{s}'$ given current state $\overrightarrow{s}$ and action $\overrightarrow{a}$. $U(\overrightarrow{s}')$ assigns a continuous scalar value to state $\overrightarrow{s}'$. The summation $\sum\limits$ computes the probability-weighted expected utility score across all possible outcomes, guaranteeing rational choice under trade-offs.
+* **Concrete Examples**:
+  * *Autonomous Vehicles*: Balances competing multi-attribute trade-offs between speed, passenger comfort, fuel efficiency, and strict safety regulations.
+  * *Smart Home Energy Manager*: Optimizes user temperature preferences against fluctuating electricity prices and carbon footprint metrics.
+
+## 4.2 Learning Agents
+
+### 4.2.1 Learning as an Architectural Overlay
+Learning is not a separate, standalone fifth agent type. Instead, **learning is an architectural overlay** that can be integrated into any of the four foundational architectures (Reflex, Model-Based, Goal-Based, or Utility-Based). 
+
+While static agents rely entirely on pre-programmed domain knowledge, a learning agent continuously updates its internal parameters and behavioral policies based on environmental feedback, transitioning from rigid logic to adaptive rational behavior over time.
+
+### 4.2.2 Core Components: Performance Element, Learning Element, Critic, and Problem Generator
+A learning agent architecture decomposes operational decision-making into four interacting functional blocks:
+
+1. **Performance Element**: The operational sub-system responsible for processing current percepts and executing external actions (this corresponds directly to the base agent program, such as a reflex or utility-based agent).
+2. **Critic**: Evaluates the agent's behavior against an external performance standard, generating an evaluative feedback signal (e.g., error metric or scalar reward).
+3. **Learning Element**: The primary adaptation engine. It consumes feedback from the Critic and computes modifications to update the Performance Element's internal parameters.
+4. **Problem Generator**: Proposes exploratory actions designed to yield novel experiences rather than repeating known optimal paths (balancing **exploration vs. exploitation**).
+
+**PyTorch Implementation Paradigm for Learning Agents**:
+In deep reinforcement learning or adaptive perception wrappers, the Learning Element modifies a parameter vector $\overrightarrow{\theta}$ defining a neural network policy $\pi_{\overrightarrow{\theta}}(\overrightarrow{a} \mid \overrightarrow{s})$ subclassed from `torch.nn.Module`:
+
+* The **Critic** evaluates execution outputs to compute a scalar loss $\mathcal{L}(\overrightarrow{\theta})$.
+* The **Learning Element** computes exact analytical gradients $\nabla_{\overrightarrow{\theta}} \mathcal{L}(\overrightarrow{\theta})$ via backpropagation (`loss.backward()`) and updates parameters via stochastic gradient descent:
+
+$$\begin{alignat*}{4}
+&&\overrightarrow{\theta}_{t+1} &= \overrightarrow{\theta}_t - \alpha \cdot \nabla_{\overrightarrow{\theta}} \mathcal{L}(\overrightarrow{\theta}_t) && \text{Gradient descent parameter update step} \\
+\end{alignat*}$$
+
+### 4.2.3 Real-World Application: Adaptive Spam Filter
+An email spam filter illustrates the four components of a learning agent:
+* **Performance Element**: Classifies incoming email feature vectors $\overrightarrow{x}$ as `Spam` or `Not Spam` based on current classification weights $\overrightarrow{\theta}$.
+* **Critic**: Monitors explicit user actions (e.g., a user manually marking an uncaught spam email or retrieving a legitimate email from the spam folder).
+* **Learning Element**: Calculates weight adjustment increments to refine the classification boundary, ensuring future similar emails are correctly handled.
+* **Problem Generator**: Periodically tests borderline email features or adjusts classification thresholds to adapt to evolving spam generation patterns.
+
+## 4.3 Architectural Comparison and Trade-offs
+
+### 4.3.1 Cross-Architectural Comparison
+The following comparison matrix synthesizes the structural features, decision mechanisms, and operational properties across all agent architectures:
+
+| Agent Architecture | Internal Memory / State Model | Explicit Goal Representation | Utility Function / Trade-offs | Core Decision Mechanism | Primary Example Domain |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Simple Reflex** | None | None | None | Condition-Action Rules (`IF-THEN`) | Thermostat / Basic Game AI |
+| **Model-Based Reflex** | Yes (State vector $\overrightarrow{s}_t$) | None | None | State tracking + Condition-Action Rules | $2 \times 2$ Grid Vacuum Robot |
+| **Goal-Based** | Yes | Yes (Goal set $G \subset S$) | None | Forward Search & Path Planning | Route Navigation App |
+| **Utility-Based** | Yes | Yes | Yes ($U: S \rightarrow \mathbb{R}$) | Expected Utility Maximization $\arg\max E[U]$ | Self-Driving Car / Smart Energy Grid |
+| **Learning Agent** | Architectural Overlay | Architectural Overlay | Architectural Overlay | Critic feedback + Parameter update | Adaptive Spam Filter |
+
+### 4.3.2 Progression of Agent Rationality and Decision-Making Capability
+The progression from Simple Reflex to Utility-Based architectures reflects an evolutionary increase in agent expressiveness, decision-making capability, and adaptability:
+
+1. **Expressiveness vs. Computational Complexity**:
+   * *Simple Reflex*: Minimal computational overhead ($O(1)$ rule lookup) but extremely low environmental expressiveness (fails in partial observability).
+   * *Model-Based*: Adds state tracking overhead ($O(\lvert S \rvert)$ memory) to operate effectively under partial observability.
+   * *Goal-Based*: Introduces search tree expansion ($O(b^d)$ time complexity for branching factor $b$ and depth $d$), enabling long-horizon goal attainment.
+   * *Utility-Based*: Incorporates continuous optimization and trade-off calculation, yielding fully rational decision-making in non-deterministic, dynamic, multi-attribute environments.
+
+2. **Rationality Alignment**:
+   * Advanced agent architectures (Utility-Based + Learning Overlay) achieve the highest alignment with the theoretical definition of rational action: **maximizing expected performance under uncertainty across complex, real-world task environments**.
