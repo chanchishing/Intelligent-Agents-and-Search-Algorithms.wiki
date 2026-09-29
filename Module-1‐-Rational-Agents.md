@@ -78,3 +78,94 @@ Search algorithms span a spectrum of complexity depending on state-space scale a
 3. **Neural-Guided Search**:
    * Advanced AI systems (e.g., AlphaZero) evaluate massive state-space trees by coupling search algorithms (such as Monte Carlo Tree Search) with deep neural networks that evaluate state values $V_{\overrightarrow{\theta}}(s)$ and guide search policy probabilities $\pi_{\overrightarrow{\theta}}(a \mid s)$.
    * *Application*: Complex game playing, drug discovery, and automated theorem proving.
+
+
+# 2. Rational Agent Fundamentals & Core Mechanics
+
+## 2.1 Definition and the Perception-Action Loop
+
+### 2.1.1 Core Definition of a Rational Agent
+A **rational agent** is an autonomous or semi-autonomous computational entity that perceives its environment through sensors, processes perceptual inputs, and selects maneuvers to execute via actuators in order to maximize the likelihood of achieving its defined goals. 
+
+* **The Perception-Action Loop**: The core operational cycle of an agent is cyclic and continuous:
+  1. **Perceive**: Sensors capture current environmental observations (percepts).
+  2. **Process & Decide**: Internal logic, algorithms, or policy networks process percepts and determine the optimal action.
+  3. **Act**: Actuators execute the selected maneuver, directly modifying the external environment state.
+  4. **Feedback**: The environment transitions to a new state $s'$, producing an updated set of percepts for the next iteration of the loop.
+
+### 2.1.2 The Three Fundamental Components: Percepts, Performance Measure, and Action Strategy
+Every rational agent architecture is constructed upon three core foundational pillars:
+
+1. **Percepts**:
+   * The complete sensory information and input stream received by the agent from the environment at any given time point.
+   * **Percept Sequence ($P^*$)**: The complete historical record of all percepts accumulated by the agent from initial deployment $t = 0$ up to current time $t$.
+
+2. **Performance Measure**:
+   * An objective, quantitative criterion that evaluates how effectively the agent's behavior succeeds in fulfilling its designated objectives.
+   * *Critical Principle*: Performance measures must be evaluated based on external state outcomes in the environment rather than internal agent actions alone.
+
+3. **Action Strategy**:
+   * The decision-making method, algorithm, or mathematical policy by which the agent maps its incoming percept stream or internal state representation to a specific executable action $a \in A$.
+   * *Example (Robot Vacuum Agent)*:
+     * *Percepts*: Dirt sensor state ($\text{dirty} / \text{clean}$), bump sensor ($\text{obstacle} / \text{clear}$), battery level percentage.
+     * *Performance Measure*: Floor area cleaned per unit time, energy efficiency, collision minimization.
+     * *Action Strategy*: If floor is dirty $\rightarrow$ execute vacuum action; if battery level $< 15\%$ $\rightarrow$ route to charging dock; if path clear $\rightarrow$ move forward.
+
+## 2.2 Rationality vs. Omniscience
+
+### 2.2.1 Context-Dependency and Maximizing Expected Performance
+Rationality is fundamentally **context-dependent** and evaluated relative to the information available at the decision epoch. 
+
+* **Maximizing Expected Performance**: A rational action selects the maneuver that maximizes the expected value of the performance measure $P_M$ given the historical percept sequence $P^*$ and built-in knowledge base $\mathcal{K}$:
+
+$$a^* = \underset{a \in A}{\mathrm{argmax}} ~ E\left[ P_M \mid P^*, \mathcal{K} \right]$$
+
+* **Mathematical Intuition**: In real-world environments, the future state $s'$ following action $a$ is non-deterministic. Expectation $E\left[\cdot\right]$ computes a probability-weighted average across all potential outcome states. The agent chooses the action whose weighted payoff is highest given its past observations $P^*$ and prior knowledge $\mathcal{K}$.
+
+### 2.2.2 Handling Imperfect Information and Uncertainty
+It is critical to distinguish between **rationality** and **omniscience**:
+
+* **Omniscience (Perfect Foresight)**: An omniscient agent knows the exact actual outcome of its actions and operates with absolute certainty. Omniscience is physically impossible in complex or non-deterministic environments.
+* **Rationality (Optimal Decision under Uncertainty)**: Rationality requires maximizing *expected* performance based on current information, not *actual* hindsight performance. An action remains rational even if unforeseen external environmental events subsequently lead to a suboptimal physical outcome.
+* **Trade-offs under Uncertainty**: Rational agents must continuously make trade-offs balancing task completeness, energy consumption, and computation time (e.g., a vacuum agent choosing to return to a charging dock with low battery even when uncleaned dirt remains in the room).
+
+## 2.3 Agent Function vs. Agent Program
+
+### 2.3.1 Mathematical Formalization of the Agent Function
+The **Agent Function** is an abstract, ideal mathematical mapping that defines the rational behavior of an agent.
+
+* **Formal Definition**: Let $P$ represent the set of all individual possible percepts, and $P^*$ represent the set of all possible sequences of percepts over time (the percept history). Let $A$ represent the set of executable actions.
+* The agent function $f$ is defined as:
+
+$$f: P^* \rightarrow A$$
+
+* **Mathematical Properties**: The agent function maps every possible percept history $P^*$ to a specific action $a \in A$. It serves as the theoretical blueprint specifying what action the agent *should* ideally take for any given sequence of historical observations to maximize its performance measure $P_M$.
+
+### 2.3.2 Concrete Implementation in the Agent Program
+While the agent function $f$ is an abstract mathematical specification, the **Agent Program** is the concrete algorithmic implementation—the physical code running on specific hardware architecture.
+
+* **Functional Relationship**:
+$$\text{Agent} = \text{Architecture} + \text{Program}$$
+
+* **Computational Realities**: The agent program accepts current percepts from physical sensors, updates internal state representations or memory structures, and outputs control signals to actuators.
+* While the agent function $f$ evaluates theoretical rationality over infinite percept histories $P^*$, the real-world agent program must operate within physical limits: finite memory, bounded processing power, sensor noise, and strict latency constraints.
+
+### 2.3.3 Analysis of Implementation Failure Modes: Case Study of a Delivery Drone
+To analyze how real-world agent programs can fail to fulfill their ideal agent function $f: P^* \rightarrow A$, consider an autonomous delivery drone designed to navigate from a warehouse to a drop-off target.
+
+* **Ideal Agent Function ($f$)**: Map weather data, obstacle sensors, and GPS location history to the shortest, safest flight path that avoids restricted airspace, high winds, and obstacles while minimizing delivery time.
+* **Concrete Agent Program Execution**: Runs GPS pathfinding, executes $A^*$ search for trajectory generation, and refreshes environmental metrics at fixed time intervals (e.g., every 10 minutes).
+
+#### Failure Modes in Agent Program Realization:
+
+1. **Perceptual Failure (Sensor Misinterpretation)**:
+   * *Mechanism*: Sensor noise or calibration error causes high-wind conditions to be misread as mild.
+   * *Impact*: $P^*$ contains corrupted percepts, causing the agent program to execute an unsafe trajectory that violates the safety performance measure.
+
+2. **Algorithmic Truncation (Heuristic / Constraint Bounding Failures)**:
+   * *Mechanism*: To satisfy real-time processing constraints, the pathfinding algorithm truncates search depth or relaxes spatial constraints.
+   * *Impact*: The agent program selects a path that crosses restricted airspace altitude limits to reduce computation time, failing the ideal path function requirements.
+
+3. **Temporal Sampling Latency (Stale Environmental Models)**:
+   * *Mechanism*: Updating environmental maps at fixed 10-minute intervals introduces temporal latency in dynamic micro-climates.
+   * *Impact*: Rapid weather changes occur between update cycles; the agent program operates on stale percept history, leading to suboptimal or hazardous flight maneuvers.
