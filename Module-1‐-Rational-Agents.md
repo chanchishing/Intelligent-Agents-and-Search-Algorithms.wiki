@@ -169,3 +169,119 @@ To analyze how real-world agent programs can fail to fulfill their ideal agent f
 3. **Temporal Sampling Latency (Stale Environmental Models)**:
    * *Mechanism*: Updating environmental maps at fixed 10-minute intervals introduces temporal latency in dynamic micro-climates.
    * *Impact*: Rapid weather changes occur between update cycles; the agent program operates on stale percept history, leading to suboptimal or hazardous flight maneuvers.
+
+# 3. Task Environments and the PEAS Framework
+
+## 3.1 The Concept of Task Environments
+
+### 3.1.1 Role of Task Environments in Agent Design
+In artificial intelligence, the **task environment** represents the complete problem context in which an AI agent operates. It encompasses everything the agent perceives via sensors, all maneuvers it can execute via actuators, the physical or virtual domain surrounding the agent, and the underlying objectives defining successful behavior.
+
+Specifying the task environment is the foundational first step in rational agent design for three fundamental reasons:
+* **Defines Rationality**: Rational action is inherently context-dependent. What constitutes optimal behavior cannot be evaluated in isolation without formally specifying the goals, available sensory information, and physical constraints imposed by the environment.
+* **Drives Algorithm Selection**: The structural properties of the environment dictate the computational paradigm required. For instance, whether an agent requires graph search, heuristic planning, Markov decision processes (MDPs), or deep reinforcement learning depends entirely on environment characteristics (e.g., observability and stochasticity).
+* **Prevents System Misalignment**: A rigorous definition ensures that the created computational architecture directly solves the intended real-world problem rather than an idealized or misaligned proxy.
+
+### 3.1.2 Consequences of Performance Measure Misalignment
+The **performance measure** evaluates the quantitative success of an agent's behavior in achieving its intended objective. A critical failure mode in agent design is **performance measure misalignment**, which occurs when the formal mathematical objective given to the agent does not capture all necessary real-world constraints or human values.
+
+When a performance measure is misaligned, a rational agent will rigorously maximize the specified objective function, often producing unintended or disastrous real-world outcomes.
+* *Example (Self-Driving Vehicle)*: If an autonomous vehicle is programmed with a performance measure that solely optimizes speed ($\arg\max\limits_{a} v$), the agent acts rationally relative to its function by driving as fast as possible, ignoring passenger comfort, traffic legality, and safety.
+* *Mathematical Formalization of Multi-Metric Alignment*: To prevent misalignment, composite performance measures $P_M(s)$ must balance trade-offs across multiple competing evaluation metrics $M_k(s)$ using appropriate weighting coefficients $w_k$:
+
+$$P_M(s) = \sum\limits_{k=1}^{K} w_k M_k(s)$$
+
+Evaluating the overall expected performance $E[P_M]$ across all potential world states $s \in S$ under probability distribution $P(s)$ is derived as follows:
+
+$$\begin{alignat*}{4}
+&& E[P_M] &= \sum\limits_{s \in S} P(s) P_M(s) && \text{Definition of expected performance over state space } S \\
+&& &= \sum\limits_{s \in S} P(s) \left( \sum\limits_{k=1}^{K} w_k M_k(s) \right) && \text{Substitute composite multi-metric specification} \\
+&& &= \sum\limits_{k=1}^{K} w_k \left( \sum\limits_{s \in S} P(s) M_k(s) \right) && \text{Apply linearity of expectation and swap summation order} \\
+&& &= \sum\limits_{k=1}^{K} w_k E[M_k] && \text{Simplify inner summation to expected value of metric } M_k \\
+\end{alignat*}$$
+
+**Mathematical Intuition**: Linearity of expectation allows complex multi-objective performance measures to be decomposed into weighted sums of individual expected metric scores (e.g., expected safety, expected speed, expected fuel efficiency), enabling precise tuning of trade-off weights $w_k$.
+
+## 3.2 Six Dimensions of Task Environment Properties
+
+Task environments are categorized along six fundamental structural dimensions that dictate the complexity of the agent program.
+
+### 3.2.1 Fully Observable vs. Partially Observable
+* **Fully Observable**: An environment is fully observable if the agent's sensors provide complete access to the entire world state at each point in time. The agent does not need to maintain internal memory of unobserved state variables.
+* **Partially Observable**: An environment is partially observable if sensors are noisy, inaccurate, or limited by range/occlusion, leaving parts of the state space hidden. The agent must maintain an internal state or belief state to reason about missing information.
+
+### 3.2.2 Deterministic vs. Stochastic
+* **Deterministic**: An environment is deterministic if the next state of the world $s_{t+1}$ is completely determined by the current state $s_t$ and the action $a_t$ executed by the agent: $s_{t+1} = f(s_t, a_t)$.
+* **Stochastic**: An environment is stochastic if state transitions involve explicit randomness or uncertainty, modeled via conditional transition probabilities $P(s_{t+1} \mid s_t, a_t)$. If the environment is deterministic except for the actions of other agents, it is referred to as *strategic*.
+
+### 3.2.3 Episodic vs. Sequential
+* **Episodic**: The agent's experience is divided into independent atomic episodes. In each episode, the agent receives a percept and performs a single action. Crucially, current choices do not affect future episodes.
+* **Sequential**: Current decisions dynamically affect future states and available choices. The agent must perform long-term planning and consider the delayed consequences of its actions.
+
+### 3.2.4 Static vs. Dynamic
+* **Static**: The environment does not change while the agent is deliberating or computing its next action. The agent does not need to continuously monitor the world while deciding.
+* **Dynamic**: The environment continuously evolves while the agent processes information. If time passes without taking an action, the world state changes. Environments that do not change over time but decrease the agent's final score due to deliberation delay are termed *semidynamic*.
+
+### 3.2.5 Discrete vs. Continuous
+* **Discrete**: The state space, time steps, percepts, and action space are finite or countably distinct (e.g., chess board coordinates, turn-based timesteps).
+* **Continuous**: State variables, sensor inputs, or control actions are represented by continuous real-valued quantities $\mathbb{R}^n$ (e.g., velocity vector $\overrightarrow{v}$, steering angle, continuous time).
+
+### 3.2.6 Single-Agent vs. Multi-Agent
+* **Single-Agent**: An entity operating alone in an environment where no other entities are modeled as maximizing performance measures (e.g., a crossword puzzle solver).
+* **Multi-Agent**: Multiple entities co-exist, where the actions of one agent directly influence the performance of others. Multi-agent settings can be *competitive* (zero-sum, like poker) or *cooperative* (like communication between self-driving cars).
+
+## 3.3 Environment Categorization Case Studies
+
+To understand how environmental dimensions manifest in real-world systems, we analyze three benchmark case studies across the six dimensions:
+
+| Task Environment | Observability | Determinism | Episodic/Sequential | Static/Dynamic | Discrete/Continuous | Agent Structure |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Crossword Puzzle** | Fully Observable | Deterministic | Sequential | Static | Discrete | Single-Agent |
+| **Poker Game** | Partially Observable | Stochastic | Sequential | Static | Discrete | Multi-Agent |
+| **Taxi Driver** | Partially Observable | Stochastic | Sequential | Dynamic | Continuous | Multi-Agent |
+
+### 3.3.1 Crossword Puzzle Agent
+* **Fully Observable**: The complete state of the grid and letters is entirely visible at all times.
+* **Deterministic**: Inserting a word into a specific grid location yields a deterministic state update.
+* **Sequential**: Choosing a word at step $t$ constrains intersecting word possibilities at future steps $t+k$.
+* **Static**: The grid remains unchanged while the algorithm searches for valid vocabulary matches.
+* **Discrete**: Cells, letter tokens, and vocabulary words are countable discrete sets.
+* **Single-Agent**: Solved independently without opponent interaction.
+
+### 3.3.2 Poker Agent
+* **Partially Observable**: Opponents' hidden hole cards and un-dealt deck order are unobserved.
+* **Stochastic**: Card dealing incorporates inherent probabilistic randomness.
+* **Sequential**: Betting strategies, bluffing, and chip stack management unfold across sequential rounds.
+* **Static**: The table state does not alter during a player's turn deliberation (under turn clock rules).
+* **Discrete**: Card ranks, suits, chip bets, and decision choices (fold, call, raise) are discrete.
+* **Multi-Agent**: Involves competitive interaction against multiple utility-maximizing opponents.
+
+### 3.3.3 Taxi Driver Agent
+* **Partially Observable**: Pedestrians behind corners, traffic congestion miles ahead, and mechanical conditions are unobserved.
+* **Stochastic**: Weather, road friction, pedestrian maneuvers, and traffic signal timing are probabilistic.
+* **Sequential**: Navigation, lane changing, and acceleration directly influence future vehicle trajectories.
+* **Dynamic**: Vehicles, pedestrians, and traffic signals continuously move while the driver computes control signals.
+* **Continuous**: Spatial coordinates, velocity vector $\overrightarrow{v}$, steering angle, and sensor readings operate over continuous real numbers.
+* **Multi-Agent**: Interacts competitively and cooperatively with thousands of other human and automated drivers.
+
+## 3.4 The PEAS Framework
+
+### 3.4.1 Components: Performance Measure, Environment, Actuators, and Sensors
+The **PEAS** framework is a structured methodology used by AI engineers to specify a task environment completely before designing the agent architecture:
+1. **Performance Measure ($P_M$)**: The explicit mathematical criteria defining agent success and outcome quality.
+2. **Environment ($E$)**: The external world, domain boundaries, and un-modeled variables affecting outcomes.
+3. **Actuators ($A$)**: The mechanical or software mechanisms through which the agent executes actions in the environment.
+4. **Sensors ($S_n$)**: The hardware or data input streams through which the agent receives environmental percepts.
+
+### 3.4.2 PEAS Formalization: Self-Driving Car
+* **Performance Measure**: Maximize safety, adhere to legal speed limits and traffic laws, minimize travel duration, maximize passenger comfort, and minimize fuel consumption.
+* **Environment**: Public roads, surrounding human-driven and autonomous vehicles, pedestrians, weather conditions, road debris, and traffic signals.
+* **Actuators**: Steering wheel motor, throttle control/accelerator, braking assembly, turn signals, horn, and display screens.
+* **Sensors**: Optical cameras, LiDAR (Light Detection and Ranging), radar, GPS transceiver, speedometer, inertial measurement unit (IMU), and wheel encoders.
+
+### 3.4.3 PEAS Formalization: Medical Diagnostic System
+* **Performance Measure**: Maximize diagnostic accuracy, minimize false positives and false negatives, optimize patient health outcomes, and minimize medical testing costs and patient discomfort.
+* **Environment**: Biological reality of the human patient, disease progression dynamics, hospital testing facility, and clinical regulations.
+* **Actuators**: Diagnostic reports, clinical treatment recommendations, automated prescription alerts, and follow-up procedure requests.
+* **Sensors**: Patient electronic health records (EHR), lab test results, vital sign monitors, MRI/CT imaging data, and physical symptom questionnaires.
+
