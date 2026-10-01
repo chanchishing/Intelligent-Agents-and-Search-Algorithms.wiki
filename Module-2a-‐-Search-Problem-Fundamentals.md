@@ -301,7 +301,10 @@ Time complexity measures the computational effort of an algorithm as a function 
    * **BFS**: $O(b^d)$ — Must generate all nodes up to depth level $d$.
    * **DFS**: $O(b^m)$ — May explore to the maximum tree depth $m$ before encountering a solution.
 2. **Informed Search Time Complexities**:
-   * **A\* Search**: $O(|E| \log |V|)$ on finite graphs using a min-priority queue, bounded worst-case by $O(b^d)$ depending on heuristic precision.
+   * **A\* Search**: $O(|E| \log |V|)$ on finite graphs using a min-priority queue (where $|V|$ denotes the number of vertices/states and $|E|$ denotes the number of edges/transitions), bounded worst-case by $O(b^d)$ depending on heuristic precision.
+
+
+
 
 ### 4.1.5 Space Complexity and Memory Constraints ($O(b^d)$ vs. $O(bm) $)
 
