@@ -320,8 +320,8 @@ $$\begin{alignat*}{4}
 \end{alignat*}$$
 
 3. **Memory Optimization Strategies**:
-   * **Iterative Deepening A* (IDA*)**: Combines DFS linear space efficiency $O(b \cdot m)$ with A* heuristic guidance.
-   * **Dynamic A* (D*)**: Reuses previous path search trees during local map modifications to avoid full recalculation.
+   * **Iterative Deepening A\* (IDA\*)**: Combines DFS linear space efficiency $O(b \cdot m)$ with A* heuristic guidance.
+   * **Dynamic A\* (D\*)**: Reuses previous path search trees during local map modifications to avoid full recalculation.
 
 ## 4.2 Modern & Real-World Evaluation Dimensions
 
