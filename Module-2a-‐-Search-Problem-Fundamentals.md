@@ -335,20 +335,20 @@ In industrial deployments and robotics, theoretical Big-O metrics are insufficie
    * **Rapidly-exploring Random Trees (RRT)**: Randomly samples configuration space to build search trees efficiently.
    * **Probabilistic Roadmaps (PRM)**: Constructs roadmap graphs over continuous spaces via random sampling.
 
-### 4.2.2 Robustness in Dynamic Environments (Obstacle Changes & Dynamic A*)
+### 4.2.2 Robustness in Dynamic Environments (Obstacle Changes & Dynamic A\*)
 
 1. **Definition**: Robustness measures an algorithm's ability to handle environmental uncertainty, dynamic obstacles, or unexpected state perturbation.
 2. **Graceful Degradation**: Robust algorithms maintain sub-optimal or functional operations rather than experiencing total system failure when conditions change.
-3. **Dynamic Replanning (Dynamic A* / D*)**:
+3. **Dynamic Replanning (Dynamic A\* / D\*)**:
    * Classical search algorithms (BFS, A*) must discard search trees and restart from scratch when environmental obstacles change.
-   * **Dynamic A* (D*)** updates affected path cost values incrementally by repairing existing search trees, reducing replanning latency.
+   * **Dynamic A\* (D\*)** updates affected path cost values incrementally by repairing existing search trees, reducing replanning latency.
 
 ### 4.2.3 Heuristic Quality and Effective Branching Factor ($b^* \approx N^{\dfrac{1}{d}}$)
 
 1. **Impact of Heuristic Precision**: An admissible heuristic guides search toward the goal state. Heuristic accuracy dictates the total number of expanded nodes $N$.
-2. **Effective Branching Factor ($b^*$)**: The parameter $b^*$ represents the branching factor of a uniform tree of depth $d$ containing $N$ expanded nodes:
+2. **Effective Branching Factor ($b^\*$)**: The parameter $b^\*$ represents the branching factor of a uniform tree of depth $d$ containing $N$ expanded nodes:
 
-$$N + 1 = \sum\limits_{i=0}^{d} (b^*)^i = \dfrac{(b^*)^{d+1} - 1}{b^* - 1}$$
+$$N + 1 = \sum\limits_{i=0}^{d} (b^\*)^i = \dfrac{(b^*)^{d+1} - 1}{b^\* - 1}$$
 
 3. **Approximation**:
 
