@@ -158,3 +158,97 @@ The complexity of the 8-Puzzle yields key theoretical insights:
 * Heuristic Evaluation: Serves as a standard domain to measure heuristic accuracy and evaluate effective branching factors (number of expanded nodes).
 * Cross-Domain Transfer: Techniques developed for sliding tile puzzles apply directly to real-world planning, scheduling, and route navigation problems.
 
+# 3. Formalizing and Setting Up a Search Problem
+
+## 3.1 Search Algorithm Mechanics and Search Trees
+
+### 3.1.1 Definition and Role of Search Algorithms
+An algorithm is a precise, step-by-step computational procedure for solving a problem or processing input data into a desired output. In Artificial Intelligence, a search algorithm defines how an agent systematically explores available state transitions, evaluates solution progress, and selects an optimal or feasible sequence of actions from an initial state to a goal state.
+
+Different search strategies introduce distinct operational trade-offs:
+* Uninformed (blind) search strategies evaluate nodes based solely on path structure or path cost without domain-specific estimates.
+* Informed (heuristic) search strategies incorporate heuristic evaluation functions to guide exploration efficiently toward the goal.
+
+### 3.1.2 Search Tree Mechanics: Root Node, Node Expansion, and Successor Generation
+Search algorithms explore state spaces by dynamically building a search tree:
+* Root Node: Represents the initial state $s_0$ where exploration begins.
+* Branches: Represent legal actions $a \in Actions(s)$ taken from a state.
+* Child Nodes: Represent resulting successor states $s' = \text{Result}(s, a)$.
+* Node Expansion: The process of retrieving a node $n$ from the frontier, identifying all valid actions $a \in Actions(n.\text{STATE})$, and instantiating child nodes for each generated successor state $s'$.
+
+The critical distinction between the State Space Graph and the Search Tree is structural:
+1. State Space Graph: A static representation of the problem domain $G = (V, E)$, where vertices $V$ represent unique environment states and edges $E$ represent action transitions.
+2. Search Tree: A dynamic execution tree constructed during search. A single environment state $s \in V$ may correspond to multiple distinct search nodes in the search tree if reached via different action paths.
+
+### 3.1.3 The General Search Loop
+All classical search algorithms share a common algorithmic pipeline.
+
+#### 3.1.3.1 Frontier (Open List) Management
+The Frontier (also termed the Open List) is the active data structure containing all generated search nodes that are pending expansion. The policy used to pop nodes from the frontier defines the specific search algorithm strategy.
+
+#### 3.1.3.2 Expanded / Explored Set (Closed List) Management
+The Expanded Set (also termed the Closed List or Explored Set) maintains a collection of all states that have already been expanded. Storing visited states prevents duplicate expansion, eliminates redundant paths, and guarantees loop suppression in state space graphs containing cycles.
+
+The general search algorithm loop proceeds as follows:
+1. Initialize the Frontier using the root node instantiated at initial state $s_0$. Initialize the Expanded Set as empty.
+2. If the Frontier is empty, terminate and return failure (no path to goal exists).
+3. Remove a node $n$ from the Frontier according to the node selection strategy of the algorithm.
+4. Goal Test: Check if $n.\text{STATE}$ satisfies the goal condition ($\text{IsGoal}(n.\text{STATE}) == \text{True}$). If satisfied, return the solution path by back-tracking parent pointers from $n$ to the root node.
+5. Add $n.\text{STATE}$ to the Expanded Set.
+6. Expand Node $n$: For each legal action $a \in Actions(n.\text{STATE})$:
+   * Generate successor state $s' = \text{Result}(n.\text{STATE}, a)$.
+   * Calculate step cost $c(n.\text{STATE}, a, s')$ and cumulative path cost $g(s')$.
+   * Instantiate successor node $n'$.
+   * If $s'$ is neither in the Frontier nor in the Expanded Set, add $n'$ to the Frontier.
+
+## 3.2 Data Structures for Search Representation
+
+### 3.2.1 Search Node Structure (`STATE`, `PARENT`, `ACTION`, `PATH-COST`, Priority Value)
+Programmatically, a search node $n$ is a composite data structure storing five essential attributes:
+1. `n.STATE`: The specific state space configuration $s$ represented by the node.
+2. `n.PARENT`: A reference/pointer to the parent node that generated node $n$ (enables solution path reconstruction).
+3. `n.ACTION`: The specific action $a$ applied to the parent node to generate $n$.
+4. `n.PATH-COST` ($g(n)$): The total cumulative cost of the path from initial state $s_0$ to node $n$.
+5. Priority Value ($f(n)$): An evaluation function value used by priority queues to order node expansion.
+
+The cumulative path cost $g(n)$ for a node reaching state $s_k$ via sequence $(s_0, a_1, s_1, \dots, a_k, s_k)$ is derived step-by-step as:
+
+$$
+\begin{alignat*}{4}
+&& g(s_0) &= 0 && \text{Path cost at root node} \\
+&& g(s_k) &= g(s_{k-1}) + c(s_{k-1}, a_k, s_k) && \text{Recursive step cost accumulation} \\
+&& &= \sum\limits_{i=1}^{k} c(s_{i-1}, a_i, s_i) && \text{Closed-form cumulative summation} \\
+\end{alignat*}
+$$
+
+### 3.2.2 Environment & Grid Representation (Dimensions, Obstacle Maps, and Cell Traversal Costs)
+For grid-based robotic navigation (e.g., warehouse automated guided vehicles), the environment model requires three structural representations:
+1. Grid Dimensions: Defined by total rows $R$ and columns $C$, where coordinates are discrete integer tuples $(r, c)$ with $0 \le r < R$ and $0 \le c < C$.
+2. Obstacle Map: A matrix $M_{obs} \in \{0, 1\}^{R \times C}$, where $M_{obs}[r, c] = 1$ indicates an unpassable barrier and $0$ indicates a passable cell.
+3. Cell Traversal Cost Map: A matrix $W \in \mathbb{R}^{R \times C}$ where $W[r, c] > 0$ defines the movement cost associated with entering or traversing cell $(r, c)$.
+
+During node expansion, each candidate move to coordinate $(r', c')$ undergoes explicit conditional validation:
+* In-Bounds Condition: $0 \le r' < R \quad \text{and} \quad 0 \le c' < C$.
+* Passability Condition: $M_{obs}[r', c'] == 0$.
+
+Candidate moves failing either condition are discarded without instantiation into the Frontier.
+
+### 3.2.3 Frontier Data Structure Implementations and Search Strategies
+The operational behavior of a search algorithm depends on the concrete data structure implementing its Frontier:
+
+#### 3.2.3.1 FIFO Queue for Breadth-First Search (BFS)
+* Data Structure: First-In, First-Out (FIFO) Queue.
+* Selection Policy: Pops the oldest node in the queue (shallowest node in the search tree).
+* Search Traversal: Explores the search space level-by-level.
+
+#### 3.2.3.2 LIFO Stack / Recursion for Depth-First Search (DFS)
+* Data Structure: Last-In, First-Out (LIFO) Stack or call-stack recursion.
+* Selection Policy: Pops the most recently added node (deepest node in the search tree).
+* Search Traversal: Pursues a single search branch to its maximum depth before backtracking.
+
+#### 3.2.3.3 Priority Queue for Uniform Cost Search (UCS) and A* Search
+* Data Structure: Min-Priority Queue (Min-Heap).
+* Selection Policy: Pops the node with the minimum priority key $f(n)$.
+* Key Specifications:
+  * Uniform Cost Search (UCS): Priority key $f(n) = g(n)$ (expands nodes in order of increasing path cost).
+  * A* Search: Priority key $f(n) = g(n) + h(n)$, combining actual path cost $g(n)$ with heuristic estimate $h(n)$.
