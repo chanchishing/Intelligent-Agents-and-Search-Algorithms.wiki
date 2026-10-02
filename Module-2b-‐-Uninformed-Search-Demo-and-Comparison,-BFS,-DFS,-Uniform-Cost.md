@@ -267,3 +267,258 @@ $$
 $$
 
 This demonstrates that level $d$ contains more nodes than levels $0$ through $d-1$ combined. Consequently, BFS exhausts physical RAM memory long before it exhausts CPU computational processing time in real-world large-scale search problems.
+
+# 3. Depth-First Search (DFS)
+
+## 3.1. Mechanics and Stack (LIFO) Data Structure
+
+Depth-First Search (DFS) is an uninformed search strategy that systematically explores a search space by pursuing a single path as deeply as possible before backtracking. Unlike Breadth-First Search (BFS), which expands nodes level-by-level in concentric ripples, DFS dives straight down to the deepest unexpanded node along a branch before retreating to explore alternative paths.
+
+### 3.1.1. Core Operating Principle
+The primary defining characteristic of DFS is its "deepest-first" expansion order: the node selected for expansion is always the deepest unexpanded node in the search tree. When the algorithm hits a dead end (a leaf node that is not the goal or a state with no unvisited successors), it backtracks up the tree to the nearest ancestor node that possesses unexplored child branches.
+
+### 3.1.2. Stack (LIFO) Data Structure
+To enforce a deepest-first expansion order, DFS manages its **Frontier** (also referred to as the open set or fringe) using a **Last-In, First-Out (LIFO) Stack** data structure.
+
+1. **Insertion (Push)**: When a node is expanded, its generated child nodes are pushed onto the top of the stack.
+2. **Removal (Pop)**: The next node selected for evaluation and expansion is popped from the top of the stack.
+3. **Behavioral Consequence**: Because newly generated child nodes are placed at the top of the stack, they are immediately popped and expanded before any older, shallower nodes waiting deeper down in the stack. This mechanics inherently forces the search to explore down a branch to its deepest leaf before returning to explore sibling branches.
+
+## 3.2. Step-by-Step Branch-by-Branch Execution Demo and Backtracking
+
+To illustrate the mechanics of DFS without unnecessary complexity, we utilize a simplified 3-level binary search tree with a branching factor of $b = 2$.
+
+### 3.2.1. Simplified Search Space Overview
+The search space consists of nodes $A$ through $G$:
+* **Level 0 (Root)**: Node $A$
+* **Level 1**: Node $B$ (Left successor) and Node $C$ (Right successor)
+* **Level 2**: Nodes $D, E$ (children of $B$) and Nodes $F, G$ (children of $C$)
+* **Goal State**: Node $G$
+
+When expanding a node, child nodes are pushed onto the stack in right-to-left order so that the left child sits at the top of the stack and is processed first (standard left-to-right DFS traversal).
+
+### 3.2.2. Color-Coded Mermaid Visual Key
+The dynamic search process is tracked using the standardized visual color-coding scheme:
+* **Active Node (Red)**: — The node currently being evaluated and expanded.
+* **Expanded Set (Blue)**: — Fully processed ancestor nodes whose children have been generated.
+* **Frontier Stack (Orange)**: — Discovered nodes waiting inside the LIFO stack.
+* **Goal Node (Green)**: — The target state.
+
+### 3.2.3. Step-by-Step LIFO Execution and Backtracking Snapshots
+
+#### Step 1: Initialization at Root Node A
+The search begins at root $A$. $A$ is pushed onto the stack, popped as the **Active Node (Red)**, evaluated against the goal test, and expanded to the **Expanded Set (Blue)**. Its successors $C$ and $B$ are generated; $C$ is pushed first, followed by $B$, placing $B$ at the top of the LIFO stack.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:3px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::frontier
+    C[Node C]:::frontier
+    D[Node D]
+    E[Node E]
+    F[Node F]
+    G((Goal G)):::goal
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+* **Active Node**: $A$
+* **Frontier Stack (Top $\rightarrow$ Bottom)**: $[B, C]$
+* **Expanded Set**: $\{A\}$
+
+#### Step 2: Diving Deep into Left Branch (Node B and Node D)
+Node $B$ (top of stack) is popped as **Active (Red)**, evaluated, and expanded to **Blue**. Its children $E$ and $D$ are generated and pushed onto the stack ($E$ first, then $D$). Next, $D$ sits at the top of the stack and is popped. $D$ is a leaf node with no children.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:3px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::expanded
+    C[Node C]:::frontier
+    D[Node D]:::active
+    E[Node E]:::frontier
+    F[Node F]
+    G((Goal G)):::goal
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+* **Active Node**: $D$
+* **Frontier Stack (Top $\rightarrow$ Bottom)**: $[E, C]$
+* **Expanded Set**: $\{A, B, D\}$
+
+#### Step 3: Backtracking at Dead End D and Exploring Node E
+Because node $D$ is a leaf node and not the goal, the algorithm hits a dead end along branch $A \rightarrow B \rightarrow D$. DFS automatically **backtracks** up to $B$ by popping the next deepest node from the stack, which is $E$. Node $E$ is evaluated and expanded. $E$ is also a leaf node with no successors.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:3px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::expanded
+    C[Node C]:::frontier
+    D[Node D]:::expanded
+    E[Node E]:::active
+    F[Node F]
+    G((Goal G)):::goal
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+* **Active Node**: $E$
+* **Frontier Stack (Top $\rightarrow$ Bottom)**: $[C]$
+* **Expanded Set**: $\{A, B, D, E\}$
+
+#### Step 4: Backtracking to Root A and Exploring Right Branch (Node C and Node F)
+Having exhausted all descendents of left branch $B$, DFS backtracks all the way up to root ancestor $A$ and pops node $C$ from the stack. Node $C$ is activated and expanded to **Blue**, pushing children $G$ and $F$ onto the stack ($G$ first, then $F$). Node $F$ (top of stack) is popped and evaluated.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:3px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::expanded
+    C[Node C]:::expanded
+    D[Node D]:::expanded
+    E[Node E]:::expanded
+    F[Node F]:::active
+    G((Goal G)):::frontier
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+* **Active Node**: $F$
+* **Frontier Stack (Top $\rightarrow$ Bottom)**: $[G]$
+* **Expanded Set**: $\{A, B, D, E, C, F\}$
+
+#### Step 5: Backtracking to Node C and Goal Discovery at Node G
+Node $F$ is a leaf node and not the goal. DFS backtracks to $C$ and pops $G$ from the top of the stack. Goal test on node $G$ evaluates to **True**. Search terminates successfully, returning path $A \rightarrow C \rightarrow G$.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:3px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::expanded
+    C[Node C]:::expanded
+    D[Node D]:::expanded
+    E[Node E]:::expanded
+    F[Node F]:::expanded
+    G((Goal G)):::goal
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+* **Active Node**: $G$ (Goal Node)
+* **Frontier Stack**: $\emptyset$ (Empty)
+* **Expanded Set**: $\{A, B, D, E, C, F, G\}$
+
+### 3.2.4. Summary Stack State Tracking Table
+
+| Step | Active Node | Goal Test | LIFO Stack Push Operations | LIFO Stack Contents (Top $\rightarrow$ Bottom) | Expanded Set |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **0** | $A$ | False | Push $C$, Push $B$ | $[B, C]$ | $\{A\}$ |
+| **1** | $B$ | False | Push $E$, Push $D$ | $[D, E, C]$ | $\{A, B\}$ |
+| **2** | $D$ | False | None (Leaf) | $[E, C]$ | $\{A, B, D\}$ |
+| **3** | $E$ | False | None (Leaf) | $[C]$ | $\{A, B, D, E\}$ |
+| **4** | $C$ | False | Push $G$, Push $F$ | $[F, G]$ | $\{A, B, D, E, C\}$ |
+| **5** | $F$ | False | None (Leaf) | $[G]$ | $\{A, B, D, E, C, F\}$ |
+| **6** | $G$ | **True** | None (Goal) | $\emptyset$ | $\{A, B, D, E, C, F, G\}$ |
+
+## 3.3. Theoretical Properties and Performance Evaluation
+
+The performance of Depth-First Search is analyzed across **Completeness**, **Optimality**, **Time Complexity**, and **Space Complexity**. Let $b$ denote the branching factor, $m$ denote the maximum depth of the state space (where $m \ge d$), and $d$ denote the depth of the shallowest goal node.
+
+### 3.3.1. Completeness
+DFS is **Incomplete** in general search spaces:
+
+* **Infinite-Depth Spaces**: In state spaces with infinite depth or infinite paths (e.g., recursive state generation without cyclic check), DFS can dive down an endless non-goal branch and never terminate or backtrack.
+* **Graph Search vs. Tree Search**: In graph spaces with loops/cycles (e.g., $A \rightarrow B \rightarrow A$), tree-search DFS will loop infinitely unless explicit visited-state checking is implemented.
+* **Finite Spaces**: DFS is **complete** only if the state space is finite AND graph search duplicate checking is enabled.
+
+### 3.3.2. Optimality
+DFS is **Not Optimal**:
+
+* DFS returns the *first* goal path it encounters during its deepest-first traversal.
+* If a goal node exists at a shallow depth (e.g., $d = 1$ on the right branch), but DFS dives deep into a long left branch containing another goal node at depth $m = 10$, DFS will return the deep, high-cost solution at depth 10 without ever discovering the shallower, optimal solution.
+* Even if all step costs are equal ($c = 1$), DFS does not guarantee finding the shortest path.
+
+### 3.3.3. Time Complexity
+In the worst-case scenario, DFS may explore every single node in the entire search tree up to the maximum tree depth $m$ before encountering the goal state (e.g., if the goal is located at the far-right leaf at depth $m$).
+
+The total number of nodes generated across all levels up to maximum depth $m$ is calculated as:
+
+$$\begin{alignat*}{4}
+&& N_{total} &= \sum\limits_{i=0}^{m} b^i && \\
+&& &= 1 + b + b^2 + \dots + b^m && \text{Expand finite geometric series up to max depth } m \\
+&& &= \dfrac{b^{m+1} - 1}{b - 1} && \text{Apply finite geometric series formula for } b > 1 \\
+&& &= O(b^m) && \text{Extract dominant asymptotic term as } m \to \infty
+\end{alignat*}$$
+
+**Key Comparison with BFS**: While BFS time complexity is $O(b^d)$ (bounded by goal depth $d$), DFS time complexity is $O(b^m)$ (bounded by maximum state space depth $m$). If $m \gg d$, DFS can take substantially longer than BFS.
+
+### 3.3.4. Space Complexity (Memory Efficiency)
+Space complexity is the single greatest advantage of Depth-First Search over Breadth-First Search.
+
+During search execution, the LIFO stack only needs to store the single active path from the root down to the current node, along with the unexpanded sibling nodes for each ancestor on that path.
+
+* At maximum depth $m$, the path contains $m$ ancestor nodes.
+* For each level along the path, at most $b-1$ unexpanded sibling nodes remain in the stack.
+* Total memory footprint required by the LIFO stack is:
+
+$$\begin{alignat*}{4}
+&& S_{total} &= b \cdot m + 1 && \\
+&& &= O(b \cdot m) && \text{Linear memory requirement}
+\end{alignat*}$$
+
+#### Mathematical Intuition for Memory Efficiency
+Whereas BFS suffers from exponential space complexity $O(b^d)$ because it retains all generated nodes across an entire level in memory, DFS features **linear space complexity** $O(b \cdot m)$.
+
+For example, in a search tree with branching factor $b = 10$ and depth $m = 10$:
+* **BFS Space Requirement**: $O(10^{10}) \approx 10,000,000,000$ nodes in memory simultaneously.
+* **DFS Space Requirement**: $O(10 \cdot 10) = 100$ nodes in memory simultaneously.
+
+This drastic reduction in memory footprint makes DFS suitable for deep search spaces where storing the full frontier queue is physically impossible due to RAM constraints.
