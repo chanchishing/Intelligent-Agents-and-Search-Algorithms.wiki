@@ -40,3 +40,230 @@ Throughout the lecture demonstrations for BFS, DFS, and UCS, nodes in the search
 * **Red (Active Node)**: Represents the node currently being popped from the frontier and actively expanded or evaluated by the search algorithm.
 * **Blue (Expanded Nodes)**: Represents nodes that have completed expansion (all child nodes have been generated) and belong to the explored set.
 * **Orange (Frontier Nodes)**: Represents newly generated child nodes that have been placed into the frontier data structure waiting to be expanded.
+
+
+# 2. Breadth-First Search (BFS)
+
+## 2.1. Mechanics and Queue (FIFO) Data Structure
+
+Breadth-First Search (BFS) is an uninformed search strategy that systematically explores a search space by expanding the shallowest unexpanded node first before moving deeper into the search tree. Conceptually, BFS operates like a ripple spreading outward from the initial start state, sweeping across the state space level by level.
+
+### 2.1.1. Core Operating Principle
+The primary defining characteristic of BFS is its expansion order: all nodes at depth $d$ in the search tree are expanded before any nodes at depth $d+1$ are expanded. This uniform, level-by-level progression ensures that the search tree is explored comprehensively in concentric layers centered at the root node.
+
+### 2.1.2. Queue (FIFO) Data Structure
+To maintain a strict level-by-level exploration order, BFS implements the **Frontier** (also referred to as the fringe or open set) using a **First-In, First-Out (FIFO) Queue** data structure.
+
+1. **Insertion (Enqueue)**: When a node is expanded, its generated child nodes are added (enqueued) to the back of the queue.
+2. **Removal (Dequeue)**: The next node selected for expansion is always dequeued from the front of the queue.
+3. **Behavioral Consequence**: Because nodes generated at depth $d$ are added to the back of the queue, they are naturally processed after all previously enqueued nodes at depth $d$, and strictly before any child nodes at depth $d+1$ that are generated later.
+
+## 2.2. Step-by-Step Level-by-Level Execution Demo
+
+To build intuitive clarity on Breadth-First Search (BFS), we examine a simplified binary tree search problem with branching factor $b = 2$. The search space consists of root node $A$, intermediate nodes $B, C, D, E, F$, and target goal node $G$.
+
+### 2.2.1. Visual Color-Coding Scheme
+
+Following the lecture convention, nodes during search tree traversal are categorized using a visual color model:
+
+* **Active Node (Red)**: The node currently dequeued from the front of the queue and undergoing expansion.
+* **Expanded Set (Blue)**: Nodes that have already been dequeued and whose child successors have been generated.
+* **Frontier Queue (Orange)**: Nodes that have been generated and are waiting in the First-In, First-Out (FIFO) queue.
+* **Goal Node (Green)**: The designated target node.
+
+### 2.2.2. Simplified Search Tree Representation
+
+Below is the complete search space representation showing the traversal order $1 \rightarrow 2 \rightarrow 3 \rightarrow 4 \rightarrow 5 \rightarrow 6 \rightarrow 7$ across tree levels:
+
+```mermaid
+graph TD
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:2px,color:#ffffff;
+
+    A[Node A - Step 1]:::expanded
+    B[Node B - Step 2]:::expanded
+    C[Node C - Step 3]:::expanded
+    D[Node D - Step 4]:::frontier
+    E[Node E - Step 5]:::frontier
+    F[Node F - Step 6]:::frontier
+    G[Goal Node G - Step 7]:::goal
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+### 2.2.3. Step-by-Step Trace and FIFO Queue Mechanics
+
+BFS explores nodes strictly level-by-level using a First-In, First-Out (FIFO) Queue data structure. The detailed execution state at each step is traced below:
+
+#### Step 1: Initialization (Level 0)
+* **Active Node**: Node $A$ (Dequeued)
+* **Action**: Goal test on $A$ fails. Expand $A$ and enqueue its child successors $B$ and $C$ to the back of the queue.
+* **Frontier Queue (FIFO)**: $[B, C]$
+* **Expanded Set**: $\{A\}$
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef unvisited fill:#ffffff,stroke:#333333,stroke-width:1px,color:#000000;
+
+    A[Node A - Active]:::active
+    B[Node B]:::frontier
+    C[Node C]:::frontier
+    D[Node D]:::unvisited
+    E[Node E]:::unvisited
+    F[Node F]:::unvisited
+    G[Node G]:::unvisited
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+#### Step 2: Level 1 Left Expansion
+* **Active Node**: Node $B$ (Dequeued from front of FIFO queue $[B, C]$)
+* **Action**: Goal test on $B$ fails. Expand $B$ and enqueue children $D$ and $E$.
+* **Frontier Queue (FIFO)**: $[C, D, E]$
+* **Expanded Set**: $\{A, B\}$
+
+```mermaid
+graph TD
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef unvisited fill:#ffffff,stroke:#333333,stroke-width:1px,color:#000000;
+
+    A[Node A]:::expanded
+    B[Node B - Active]:::active
+    C[Node C]:::frontier
+    D[Node D]:::frontier
+    E[Node E]:::frontier
+    F[Node F]:::unvisited
+    G[Node G]:::unvisited
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+#### Step 3: Level 1 Right Expansion
+* **Active Node**: Node $C$ (Dequeued from front of FIFO queue $[C, D, E]$)
+* **Action**: Goal test on $C$ fails. Expand $C$ and enqueue children $F$ and $G$.
+* **Frontier Queue (FIFO)**: $[D, E, F, G]$
+* **Expanded Set**: $\{A, B, C\}$
+
+```mermaid
+graph TD
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:2px,color:#ffffff;
+
+    A[Node A]:::expanded
+    B[Node B]:::expanded
+    C[Node C - Active]:::active
+    D[Node D]:::frontier
+    E[Node E]:::frontier
+    F[Node F]:::frontier
+    G[Goal Node G]:::frontier
+
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+    C --> G
+```
+
+#### Step 4–6: Level 2 Left-to-Right Dequeuing
+* **Step 4**: Dequeue Node $D$, goal test fails, no children to enqueue. Queue becomes $[E, F, G]$.
+* **Step 5**: Dequeue Node $E$, goal test fails, no children to enqueue. Queue becomes $[F, G]$.
+* **Step 6**: Dequeue Node $F$, goal test fails, no children to enqueue. Queue becomes $[G]$.
+
+#### Step 7: Goal Node Reach and Termination
+* **Active Node**: Node $G$ (Dequeued from front of FIFO queue $[G]$)
+* **Action**: Goal test on $G$ succeeds! Search halts immediately.
+* **Optimal Solution Path**: $A \rightarrow C \rightarrow G$
+* **Path Cost**: $g(G) = d(G) = 2$ transitions.
+
+### 2.2.4. Summary Table of Search State Operations
+
+| Step | Active Node (Dequeued) | Goal Test Result | Generated Successors Enqueued | Frontier Queue State (FIFO) | Expanded Set |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 0 | - | - | $A$ | $[A]$ | $\emptyset$ |
+| 1 | $A$ | Fail | $B, C$ | $[B, C]$ | $\{A\}$ |
+| 2 | $B$ | Fail | $D, E$ | $[C, D, E]$ | $\{A, B\}$ |
+| 3 | $C$ | Fail | $F, G$ | $[D, E, F, G]$ | $\{A, B, C\}$ |
+| 4 | $D$ | Fail | None | $[E, F, G]$ | $\{A, B, C, D\}$ |
+| 5 | $E$ | Fail | None | $[F, G]$ | $\{A, B, C, D, E\}$ |
+| 6 | $F$ | Fail | None | $[G]$ | $\{A, B, C, D, E, F\}$ |
+| 7 | $G$ | **Success** | - | - | $\{A, B, C, D, E, F, G\}$ |
+
+## 2.3. Theoretical Properties and Performance Evaluation
+
+The performance of search algorithms is evaluated across four fundamental criteria: **Completeness**, **Optimality**, **Time Complexity**, and **Space Complexity**. Let $b$ represent the branching factor (maximum number of successors per node) and $d$ represent the depth of the shallowest goal node.
+
+### 2.3.1. Completeness
+BFS is **Complete**. If a solution exists at a finite depth $d$ and the branching factor $b$ is finite, BFS is guaranteed to find it. Because BFS explores every level exhaustively before descending deeper, it cannot get trapped indefinitely in an infinite path or deep non-goal branch.
+
+### 2.3.2. Optimality
+BFS is **Optimal if and only if all step costs are equal** (or non-decreasing functions of node depth, e.g., $c(s, a, s') = 1$ for all transitions).
+
+* Under uniform step costs, path cost is directly proportional to path depth: $g(n) = d(n)$.
+* Because BFS expands nodes in strictly non-decreasing order of depth, the first goal node encountered is guaranteed to be at the minimum possible depth $d$, and thus has the minimum total path cost.
+* If step costs vary arbitrarily (e.g., in weighted graphs), BFS is **not optimal**, as a deeper path with smaller step costs could have a lower total path cost than a shallower path with larger step costs.
+
+### 2.3.3. Time Complexity
+To determine the total number of nodes generated in the worst-case scenario, we sum the nodes generated at each level from depth level 0 up to depth level $d$:
+
+$$
+\begin{alignat*}{4}
+&& N_{total} &= \sum\limits_{i=0}^{d} b^i && \\
+&& &= b^0 + b^1 + b^2 + \dots + b^d && \text{Expand finite geometric series} \\
+&& &= 1 + b + b^2 + \dots + b^d && \text{Simplify base term } b^0 = 1 \\
+&& &= \dfrac{b^{d+1} - 1}{b - 1} && \text{Apply finite geometric series summation formula for } b > 1 \\
+&& &= O(b^d) && \text{Extract dominant asymptotic term as } d \to \infty
+\end{alignat*}
+$$
+
+If the goal test is applied when a node is expanded rather than when it is generated, the algorithm generates all nodes at depth $d+1$ before expanding the goal node at depth $d$, yielding a time complexity of $O(b^{d+1})$. Under the standard optimization where the goal test is applied upon node generation, the time complexity remains $O(b^d)$.
+
+### 2.3.4. Space Complexity
+Space complexity is the primary critical bottleneck for BFS. Because every generated node must be stored in memory within either the **Frontier (FIFO Queue)** or the **Expanded Set**, the memory footprint is proportional to the number of nodes stored at the deepest level searched.
+
+* At depth $d$, the frontier queue holds $O(b^d)$ nodes.
+* The expanded set contains all internal nodes up to depth $d-1$, totaling $\sum\limits_{i=0}^{d-1} b^i = \dfrac{b^d - 1}{b - 1} = O(b^d)$ nodes.
+
+Combining both sets, the overall space complexity is:
+
+$$
+\begin{alignat*}{4}
+&& S_{total} &= O(b^d) + O(b^{d-1}) && \\
+&& &= O(b^d) && \text{Dominant memory footprint at depth } d
+\end{alignat*}
+$$
+
+#### Mathematical Intuition for Space Bottleneck
+In exponential search trees, the number of leaf nodes at level $d$ dwarfs the sum of all internal nodes at all previous levels combined. Specifically, for $b \ge 2$:
+
+$$
+\begin{alignat*}{4}
+&& \sum\limits_{i=0}^{d-1} b^i &= \dfrac{b^d - 1}{b - 1} && \\
+&& &\le b^d - 1 && \text{For all branching factors } b \ge 2
+\end{alignat*}
+$$
+
+This demonstrates that level $d$ contains more nodes than levels $0$ through $d-1$ combined. Consequently, BFS exhausts physical RAM memory long before it exhausts CPU computational processing time in real-world large-scale search problems.
