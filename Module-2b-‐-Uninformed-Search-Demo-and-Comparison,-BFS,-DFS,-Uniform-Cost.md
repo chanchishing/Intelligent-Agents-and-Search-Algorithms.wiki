@@ -669,3 +669,58 @@ $$\begin{alignat*}{4}
 * **Space Complexity**: $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$
 
 When all step costs are equal ($c(s, a, s') = 1$), $C^* = d$ and $\epsilon = 1$, reducing $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$ directly to $O(b^d)$, showing that BFS is a special case of UCS when all edge weights are uniform.
+
+# 5. Comparative Analysis and Summary
+
+## 5.1. Side-by-Side Comparative Matrix (BFS vs. DFS vs. UCS)
+
+To synthesize the core characteristics of uninformed search algorithms, the table below provides a side-by-side evaluation across theoretical parameters, data structures, and operational trade-offs.
+
+Let $b$ represent the maximum branching factor, $d$ the depth of the shallowest goal node, $m$ the maximum depth of the search tree, $C^*$ the optimal solution path cost, and $\epsilon > 0$ the minimum step cost.
+
+| Evaluation Criterion | Breadth-First Search (BFS) | Depth-First Search (DFS) | Uniform-Cost Search (UCS) |
+| :--- | :--- | :--- | :--- |
+| **Frontier Data Structure** | First-In, First-Out (FIFO) Queue | Last-In, First-Out (LIFO) Stack | Priority Queue ordered by $g(n)$ |
+| **Node Expansion Order** | Shallowest unexpanded node first | Deepest unexpanded node first | Lowest path cost $g(n)$ first |
+| **Completeness** | **Yes** (if $b$ is finite and solution at depth $d$) | **No** (fails in infinite trees or cyclic state spaces) | **Yes** (if $b$ is finite and step costs $c \ge \epsilon > 0$) |
+| **Optimality** | **Yes** (if step costs are equal, e.g., $c=1$) | **No** (returns first path found regardless of cost) | **Yes** (guaranteed if step costs $c \ge \epsilon > 0$) |
+| **Time Complexity** | $O(b^d)$ | $O(b^m)$ | $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$ |
+| **Space Complexity** | $O(b^d)$ | $O(b \cdot m)$ | $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$ |
+| **Primary Bottleneck** | Memory capacity (exponential frontier $O(b^d) $) | Time (can get trapped in deep non-goal branches) | Memory capacity (exponential frontier) |
+| **Goal Test Timing** | Upon generation (enqueue) or expansion | Upon expansion (dequeue) | Strictly upon expansion (dequeue/pop) |
+
+### 5.1.1. Detailed Trade-off Analysis
+1. **Memory vs. Time Trade-off**:
+   * **BFS** and **UCS** are optimal and complete search strategies, but they suffer from severe exponential memory growth. Level $d$ in BFS or cost level $C^*/\epsilon$ in UCS holds more nodes than all previous levels combined. Consequently, BFS and UCS run out of memory (RAM) long before running out of CPU processing time.
+   * **DFS** trades off completeness and optimality to achieve an extremely lightweight linear space complexity $O(b \cdot m)$. It only needs to store the current active path and unexpanded siblings on the stack.
+
+2. **Cost-Awareness Trade-off**:
+   * **BFS** treats all graph edges uniformly (1 hop = 1 unit cost) and finds the shortest path in terms of edge count $d$.
+   * **UCS** generalizes BFS to weighted graphs with arbitrary non-negative step costs $c \ge \epsilon > 0$. By ordering the priority queue strictly by $g(n)$, UCS guarantees finding the path with minimum total cost $C^*$.
+
+## 5.2. Transition to Informed (Heuristic) Search
+
+### 5.2.1. Limitations of Uninformed Search
+Uninformed (blind) search algorithms rely purely on state space topology and problem formulation. They possess no domain-specific knowledge regarding the location or distance of the goal node relative to unexpanded states. As a result, uninformed search algorithms explore state space blindly in concentric circles (BFS/UCS) or deep tunnels (DFS), leading to exponential computational complexity in large-scale domain spaces.
+
+### 5.2.2. Introducing Heuristic Evaluation Functions
+To overcome the exponential space and time bottlenecks of uninformed search, **Informed (Heuristic) Search** incorporates domain-specific knowledge through an evaluation function $h(n)$:
+
+* **Heuristic Function $h(n)$**: Estimates the expected cost of the cheapest path from the current node $n$ to a goal state.
+* **Property of $h(n)$**: By definition, $h(\text{Goal}) = 0$.
+
+### 5.2.3. Bridging Uninformed and Informed Search Paradigms
+Informed search strategies combine the cost-so-far $g(n)$ from UCS with the heuristic estimate-to-goal $h(n)$:
+
+1. **Greedy Best-First Search**: Orders the priority queue strictly by heuristic estimate $f(n) = h(n)$, rapidly expanding nodes that appear closest to the goal.
+2. **$A^*$ Search**: Combines cumulative path cost $g(n)$ from UCS with heuristic estimate $h(n)$:
+$$f(n) = g(n) + h(n)$$
+Here, $f(n)$ estimates the total cost of the cheapest solution path constrained to pass through node $n$. If $h(n)$ is **admissible** (never overestimates true cost) and **consistent**, $A^*$ achieves optimal search efficiency.
+
+## 5.3. Foundations for Modern AI Methods
+
+Uninformed search concepts serve as foundational building blocks for advanced classical and modern AI paradigms:
+
+1. **Monte Carlo Tree Search (MCTS)**: Combines tree search expansion concepts with randomized rollout simulations and upper confidence bounds (UCB1) to navigate high-dimensional decision trees in complex games like Go and Chess.
+2. **Rapidly-exploring Random Trees (RRTs)**: Extends state space search tree concepts to continuous domain spaces for robotic motion planning and autonomous vehicle pathfinding.
+3. **Genetic Algorithms and Evolutionary Search**: Treats candidate solutions as individual states and applies biological selection mechanisms to search non-linear optimization landscapes.
