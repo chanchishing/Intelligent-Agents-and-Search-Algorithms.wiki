@@ -522,3 +522,150 @@ For example, in a search tree with branching factor $b = 10$ and depth $m = 10$:
 * **DFS Space Requirement**: $O(10 \cdot 10) = 100$ nodes in memory simultaneously.
 
 This drastic reduction in memory footprint makes DFS suitable for deep search spaces where storing the full frontier queue is physically impossible due to RAM constraints.
+
+
+conflict resolution :  I m middle management, top management want to implement a new policy that will substantially increase the work load of the front-line staff, and fornt-line staff think the new new policy not only increase their work load and has no added value to the company. what is the strategy  to resolve ?
+
+
+# 4. Uniform-Cost Search (UCS)
+
+## 4.1. Mechanics and Priority Queue Data Structure
+
+### 4.1.1. Core Operating Principle
+Uniform-Cost Search (UCS) is an uninformed search algorithm that expands the node $n$ with the lowest path cost $g(n)$ first. While Breadth-First Search (BFS) measures path length strictly by the number of hops (edges), UCS accounts for arbitrary non-negative edge costs $c(n, a, n') \ge 0$. This ensures that search progression is guided strictly by cumulative path cost rather than graph depth.
+
+### 4.1.2. Priority Queue Data Structure
+To systematically expand nodes in order of non-decreasing path cost, UCS implements the **Frontier** using a **Priority Queue** ordered by $g(n)$:
+
+1. **Path Cost Function $g(n)$**: Represents the total cumulative cost from the start node $s_0$ to node $n$:
+$$g(n) = \sum\limits_{i=1}^{k} c(s_{i-1}, a_i, s_i)$$
+
+2. **Insertion (Enqueue)**: When a node $n'$ is generated from expanding node $n$ via action $a$ with step cost $c(n, a, n')$, its path cost is calculated as:
+$$g(n') = g(n) + c(n, a, n')$$
+The node $n'$ is inserted into the Priority Queue positioned according to $g(n')$.
+
+3. **Removal (Dequeue/Pop)**: The node at the head of the Priority Queue—which is guaranteed to have the minimum $g(n)$ among all discovered unexpanded nodes—is selected for expansion.
+
+4. **Redundant Path Handling**: If a newly generated node already exists in the frontier with a higher path cost, the frontier entry is updated with the new lower-cost path.
+
+## 4.2. Total Path Cost $g(n)$ and Step-by-Step Cost-Based Demo
+
+### 4.2.1. Multi-Path Search Problem Setup
+To illustrate how UCS guarantees finding the optimal path even when a shallower path exists, consider a search space with two competing routes from Start Node $S$ to Goal Node $G$:
+
+* **Path 1 (Shallow / Direct, High Cost)**: $S \xrightarrow{c=5} A \xrightarrow{c=5} G$ (Total cost $g=10$, 2 edges).
+* **Path 2 (Deeper, Low Cost)**: $S \xrightarrow{c=1} B \xrightarrow{c=2} C \xrightarrow{c=1} G$ (Total cost $g=4$, 3 edges).
+
+While BFS would prematurely pick Path 1 because it takes fewer steps (2 edges vs 3 edges), UCS systematically explores Path 2 because its cumulative path cost is strictly smaller ($g=4 < 10$).
+
+### 4.2.2. Visual Representation and Color Key
+The search space and dynamic priority queue state are tracked using the standardized visual scheme:
+
+* 🔴 **Active Node (Red)**: The node currently popped from the priority queue and being expanded.
+* 🔵 **Expanded Set (Blue)**: Nodes already expa anded whose children have been generated.
+* 🟠 **Frontier Priority Queue (Orange)**: Nodes stored in the priority queue ordered by $g(n)$.
+* 🟢 **Goal Node (Green)**: The target state $G$.
+
+```mermaid
+graph TD
+    classDef active fill:#ff6666,stroke:#990000,stroke-width:2px,color:#ffffff;
+    classDef expanded fill:#66b2ff,stroke:#004080,stroke-width:2px,color:#ffffff;
+    classDef frontier fill:#ffc266,stroke:#b36b00,stroke-width:2px,color:#000000;
+    classDef goal fill:#2ecc71,stroke:#1e8449,stroke-width:2px,color:#ffffff;
+
+    S((S: g=0)):::expanded
+    A((A: g=5)):::frontier
+    B((B: g=1)):::expanded
+    C((C: g=3)):::active
+    G((G: g=4)):::goal
+
+    S -- c=5 --> A
+    S -- c=1 --> B
+    A -- c=5 --> G
+    B -- c=2 --> C
+    C -- c=1 --> G
+```
+
+### 4.2.3. Step-by-Step Priority Queue Trace
+
+#### Step 1: Initialize at Start Node $S$
+* Pop Start Node $S$ ($g=0$) $\rightarrow$ **Active (Red)**.
+* Goal test $S \neq G$. Move $S$ to **Expanded Set (Blue)**.
+* Generate successors: $A$ ($g = 0 + 5 = 5$) and $B$ ($g = 0 + 1 = 1$).
+* **Priority Queue**: $[B(g=1), A(g=5)]$.
+
+#### Step 2: Expand Node $B$ (Lowest Cost $g=1$)
+* Dequeue Node $B$ ($g=1$) $\rightarrow$ **Active (Red)**.
+* Goal test $B \neq G$. Move $B$ to **Expanded Set (Blue)**.
+* Generate successor: $C$ ($g = 1 + 2 = 3$).
+* **Priority Queue**: $[C(g=3), A(g=5)]$.
+
+#### Step 3: Expand Node $C$ (Lowest Cost $g=3$)
+* Dequeue Node $C$ ($g=3$) $\rightarrow$ **Active (Red)**.
+* Goal test $C \neq G$. Move $C$ to **Expanded Set (Blue)**.
+* Generate successor: Goal Node $G$ via $C$ ($g = 3 + 1 = 4$).
+* Insert $G(g=4)$ into priority queue.
+* **Priority Queue**: $[G(g=4), A(g=5)]$.
+
+#### Step 4: Dequeue Goal Node $G$ (Lowest Cost $g=4$)
+* Dequeue Goal Node $G$ ($g=4$) $\rightarrow$ **Active (Red)**.
+* **Goal Test Evaluated on Dequeue**: $G = \text{Goal}$ $\rightarrow$ **SUCCESS!**
+* The algorithm terminates immediately, returning the optimal solution path $S \rightarrow B \rightarrow C \rightarrow G$ with total cost $g(G) = 4$. Note that $A(g=5)$ is never expanded.
+
+### 4.2.4. Priority Queue State Tracking Summary
+
+| Step | Active Node | $g(\text{Active})$ | Goal Test | Successors Generated | Priority Queue State $[n(g)]$ | Expanded Set |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | Node $S$ | $0$ | Fail | $A(g=5), B(g=1)$ | $[B(1), A(5)]$ | $\{S\}$ |
+| **2** | Node $B$ | $1$ | Fail | $C(g=3)$ | $[C(3), A(5)]$ | $\{S, B\}$ |
+| **3** | Node $C$ | $3$ | Fail | $G(g=4)$ | $[G(4), A(5)]$ | $\{S, B, C\}$ |
+| **4** | Node $G$ | $4$ | **Pass** | None (Terminates) | $[A(5)]$ | $\{S, B, C, G\}$ |
+
+## 4.3. Critical Rule: Frontier Addition vs. Goal Node Expansion
+
+### 4.3.1. Why Goal Test on Enqueue Fails Optimality
+A common algorithmic error is applying the goal test to a node when it is first generated and added (enqueued) to the frontier. In UCS, applying the goal test upon generation **destroys optimality**.
+
+Suppose in our example we had an additional direct edge $S \xrightarrow{c=9} G$. 
+* Upon expanding $S$ at Step 1, $G$ would be generated with cost $g(G)=9$ and enqueued into the priority queue.
+* If the goal test were performed on enqueue, the algorithm would prematurely terminate and return the sub-optimal path $S \rightarrow G$ with cost $9$.
+* By delaying the goal test until dequeue, $G(g=9)$ sits in the priority queue while UCS continues expanding cheaper nodes ($B$ at $g=1$, $C$ at $g=3$), eventually discovering the optimal path to $G$ with cost $4$.
+
+### 4.3.2. Goal Test on Dequeue Guarantee
+The fundamental theorem of Uniform-Cost Search states:
+**Goal testing MUST be performed when a node is selected for expansion (dequeued/popped from the priority queue), NOT when it is generated/enqueued.**
+
+Because the priority queue strictly pops nodes in non-decreasing order of path cost ($g(n_1) \le g(n_2) \le \dots$), the first time a goal node is dequeued, it is mathematically guaranteed that no remaining node in the frontier or state space can reach a goal with a smaller total path cost.
+
+## 4.4. Theoretical Properties and Performance Evaluation
+
+### 4.4.1. Completeness
+UCS is **Complete** if:
+1. The branching factor $b$ is finite.
+2. Every step cost is strictly positive and bounded away from zero by a constant $\epsilon > 0$ (i.e., $c(s, a, s') \ge \epsilon > 0$).
+
+If zero-cost steps or negative-cost steps were permitted, UCS could enter an infinite loop expanding zero-cost cycles without making progress toward a goal state.
+
+### 4.4.2. Optimality
+UCS is **Optimal** under the condition that step costs are strictly positive ($\epsilon > 0$). 
+
+Because nodes are popped in strictly non-decreasing order of $g(n)$, when the optimal goal node $G^*$ with path cost $C^*$ is popped from the head of the priority queue, all other unexpanded nodes $n$ currently in the frontier satisfy $g(n) \ge C^*$. Hence, no lower-cost path to any goal state can exist.
+
+### 4.4.3. Time and Space Complexity Analysis
+Let $C^\*$ denote the cost of the optimal solution path, and let $\epsilon > 0$ be the minimum step cost across all transitions.
+
+The effective depth of the search tree in terms of cost steps is given by $\lfloor C^* / \epsilon \rfloor$. In the worst-case scenario where all step costs equal $\epsilon$, the algorithm explores the entire search space up to cost depth $C^*$:
+
+
+$$\begin{alignat*}{4}
+&& N_{UCS} &= \sum\limits_{i=0}^{\lfloor C^\* / \epsilon \rfloor} b^i && \\\
+&& &= 1 + b + b^2 + \dots + b^{\lfloor C^\* / \epsilon \rfloor} && \text{Expand finite geometric series in terms of cost depth} \\\
+&& &= \dfrac{b^{1 + \lfloor C^\* / \epsilon \rfloor} - 1}{b - 1} && \text{Apply finite geometric series summation formula for } b > 1 \\\
+&& &= O\left(b^{1 + \lfloor C^\* / \epsilon \rfloor}\right) && \text{Extract dominant asymptotic term as } C^\*/\epsilon \to \infty
+\end{alignat*}$$
+
+#### Summary of UCS Complexities
+* **Time Complexity**: $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$
+* **Space Complexity**: $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$
+
+When all step costs are equal ($c(s, a, s') = 1$), $C^* = d$ and $\epsilon = 1$, reducing $O\left(b^{1 + \lfloor C^* / \epsilon \rfloor}\right)$ directly to $O(b^d)$, showing that BFS is a special case of UCS when all edge weights are uniform.
