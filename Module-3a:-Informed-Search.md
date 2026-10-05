@@ -535,3 +535,238 @@ Despite its theoretical elegance, $A^*$ suffers from a severe practical limitati
 * **Practical Failure Mode**: In large state spaces (e.g., $100 \times 100$ routing grids, 15-puzzle, 3D robotic motion planning), $A^*$ exhausts available system RAM long before finding a solution, generating millions of unexpanded frontier nodes that take up memory without contributing to the final path.
 
 This memory wall motivates advanced $A^\*$ variants such as **Iterative Deepening $A^\*$ ($IDA^\*$)** and **Weighted $A^\*$**, which manage memory bounds and trading speed for bounded suboptimality.
+
+# 4. Memory-Bounded and Variant A* Algorithms
+
+## 4.1. Iterative Deepening A* (IDA*)
+
+### 4.1.1. Architectural Motivation: Resolving A*'s Memory Crisis
+While $A^\*$ search guarantees optimal paths under admissible heuristics, its practical applicability is severely constrained by its spatial requirement. $A^\*$ stores every generated state in memory within either the Open List or the Closed List, resulting in an exponential space complexity of $O(b^d)$, where $b$ is the branching factor and $d$ is the goal depth. In complex real-world state spaces—such as high-dimensional automated planning, 15-puzzle configurations, or large-scale robotics—$A^\*$ exhausts available RAM long before completing its search trajectory.
+
+Iterative Deepening $A^\*$ ($IDA^*$) resolves this spatial bottleneck by replacing the priority queue (Open List) of $A^\*$ with a series of depth-first search (DFS) iterations. By leveraging the linear memory profile of depth-first traversal while using $f$-cost bounds to control search depth, $IDA^\*$ achieves optimal search behavior within a linear space complexity of $O(b \cdot d)$.
+
+### 4.1.2. f-Cost Thresholding Mechanics and Recursive Depth-First Exploration
+Unlike standard Iterative Deepening Search (IDS)—which increments search limits strictly by depth levels— $IDA^\*$ cuts off exploration using a threshold based on the total estimated cost $f(n) = g(n) + h(n)$.
+
+The core operational loop of $IDA^*$ proceeds as follows:
+1. **Initial Threshold Setting**: Set the initial $f$-cost threshold $Threshold_0$ equal to $f(S) = g(S) + h(S) = h(S)$, where $S$ is the start state.
+2. **Recursive Depth-First Traversal**: Perform a recursive DFS starting from $S$. For each visited node $n$:
+   * Calculate $f(n) = g(n) + h(n)$.
+   * **Threshold Check**: If $f(n) > Threshold$, prune the branch immediately. Do not expand $n$ further during the current iteration. Record $f(n)$ to help compute the cutoff threshold for the subsequent pass.
+   * **Goal Test**: If $n$ is a goal state and $f(n) \le Threshold$, terminate the search and return the optimal solution path.
+   * **Successor Expansion**: If $f(n) \le Threshold$, recursively explore each valid successor $n'$ of $n$.
+3. **Threshold Update Protocol**: If an iteration finishes without locating a goal state, set the new threshold $Threshold_{next}$ to the **minimum $f$-value among all nodes pruned** (i.e., nodes whose $f$-cost exceeded the previous threshold) during that iteration:
+
+$$Threshold_{next} = \min\limits_{n \in \text{Pruned}} f(n)$$
+
+4. **Iterative Progression**: Repeat the depth-first search with $Threshold_{next}$.
+
+### 4.1.3. Step-by-Step Simple Tree Execution Trace (Diagrams for f-bound Progression)
+Consider a state space tree with Start state $S$, child states $A$ and $B$, and goal state $G$. The path costs $g(n)$, heuristic estimates $h(n)$, and total costs $f(n) = g(n) + h(n)$ are defined as follows:
+* $S$: $g(S) = 0$, $h(S) = 4 \implies f(S) = 4$
+* $A$: $g(A) = 2$, $h(A) = 3 \implies f(A) = 5$
+* $B$: $g(B) = 1$, $h(B) = 6 \implies f(B) = 7$
+* Successors of $A$:
+  * $A_1$: $g(A_1) = 4$, $h(A_1) = 1 \implies f(A_1) = 5$
+  * $G$: $g(G) = 6$, $h(G) = 0 \implies f(G) = 6$
+
+We utilize the below visual color conventions across all execution diagrams:
+* **Active / Currently Expanded Node**: Yellow
+* **Expanded Node**: Light Blue
+* **Frontier Node**: Orange
+* **Pruned Node (Threshold Exceeded)**: Light Red
+* **Goal Node**: Green
+
+#### Iteration 1: Initial Cutoff $Threshold_0 = f(S) = 4$
+The search begins at $S$ ($f(S)=4 \le 4$). $S$ generates child nodes $A$ ($f(A)=5$) and $B$ ($f(B)=7$). Because both $f(A) > 4$ and $f(B) > 4$, both branches exceed the current threshold and are pruned immediately.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef pruned fill:#f8cecc,stroke:#b85450,stroke-width:2px;
+
+    S["S (f=4)"]:::expanded
+    A["A (f=5)"]:::pruned
+    B["B (f=7)"]:::pruned
+
+    S -- "g=2" --> A
+    S -- "g=1" --> B
+```
+
+* **Pruned Set $f$-values**: $\{5, 7\}$
+* **New Threshold**: $Threshold_1 = \min(5, 7) = 5$
+
+#### Iteration 2: Cutoff $Threshold_1 = 5$
+The search restarts from $S$.
+1. $S$ ($f(S)=4 \le 5$) expands to $A$ and $B$.
+2. Node $A$ ($f(A)=5 \le 5$) is explored. Node $B$ ($f(B)=7 > 5$) is pruned.
+3. Node $A$ generates $A_1$ ($f(A_1)=5 \le 5$) and $G$ ($f(G)=6$).
+4. $A_1$ is visited ($f(A_1)=5 \le 5$). $G$ exceeds the threshold ($f(G)=6 > 5$) and is pruned.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef pruned fill:#f8cecc,stroke:#b85450,stroke-width:2px;
+    classDef active fill:#fff2cc,stroke:#d6b656,stroke-width:2px;
+
+    S["S (f=4)"]:::expanded
+    A["A (f=5)"]:::expanded
+    B["B (f=7)"]:::pruned
+    A1["A1 (f=5)"]:::active
+    G["G (f=6)"]:::pruned
+
+    S -- "g=2" --> A
+    S -- "g=1" --> B
+    A -- "g=2" --> A1
+    A -- "g=4" --> G
+```
+
+* **Pruned Set $f$-values**: $\{7, 6\}$
+* **New Threshold**: $Threshold_2 = \min(7, 6) = 6$
+
+#### Iteration 3: Cutoff $Threshold_2 = 6$
+The search restarts from $S$ with $Threshold_2 = 6$. The recursive path $S \to A \to G$ is explored. Node $G$ has $f(G) = 6 \le 6$. $G$ satisfies the goal condition ($h(G)=0$), and the search terminates successfully, returning path $S \to A \to G$.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+
+    S["S (f=4)"]:::expanded
+    A["A (f=5)"]:::expanded
+    B["B (f=7)"]:::frontier
+    A1["A1 (f=5)"]:::expanded
+    G["G (f=6)"]:::goal
+
+    S -- "g=2" --> A
+    S -- "g=1" --> B
+    A -- "g=2" --> A1
+    A -- "g=4" --> G
+```
+
+* **Returned Optimal Path**: $S \to A \to G$
+* **Final Path Cost**: $g(G) = 6$
+
+### 4.1.4. Space Complexity ($O(b \cdot d)$ Linear Stack) and Time/Optimality Guarantees
+* **Space Complexity**: $O(b \cdot d)$, where $b$ is the maximum branching factor and $d$ is the search depth. Because $IDA^*$ operates via recursive depth-first traversal, memory consumption is restricted strictly to the current call stack, holding only the active branch and its immediate siblings.
+* **Optimality**: Guaranteed, provided that the underlying heuristic function $h(n)$ is admissible ($0 \le h(n) \le h^\*(n) $) for tree search, or consistent for graph search. Because $IDA^*$ increases $f$-thresholds strictly to the minimal over-threshold cost, it never skips the optimal path cost $C^\*$.
+* **Time Complexity & Overhead**: $O(b^d)$ in the worst case. While earlier iterations re-examine top-level nodes, the overhead is typically negligible in state spaces with high branching factors ($b \ge 2$), as the number of nodes at depth $d$ vastly outweighs the cumulative nodes generated across all prior depths.
+* **Limitation in Continuous/Real-Valued Costs**: In domains where edge costs or heuristic estimates take unique real values (e.g., Euclidean distance), every expanded node may yield a slightly larger $f$-cost. Consequently, $IDA^*$ may only increase its threshold by tiny increments per iteration, expanding only one new node per pass and deteriorating time complexity to $O(N^2)$, where $N$ is total node count.
+
+## 4.2. Weighted A* Search
+
+### 4.2.1. Architectural Motivation: Accelerating Search via Bounded Suboptimality
+In large-scale pathfinding, executing exact $A^*$ search until absolute optimality is established often requires expanding millions of state nodes, consuming prohibitive time and memory. In many real-world applications—such as video game pathfinding, automated driving route generation, and high-degree-of-freedom robotic motion planning—a user prefers a near-optimal route delivered in milliseconds rather than a strictly optimal route that takes several minutes to compute.
+
+Weighted $A^\*$ addresses this operational trade-off by introducing a scaling weight factor $w \ge 1$ to the heuristic function. By intentionally biasing the evaluation function toward the goal, Weighted $A^\*$ accelerates search performance while maintaining a mathematically guaranteed bound on solution quality.
+
+### 4.2.2. Modified Objective Function $f(n) = g(n) + w \cdot h(n)$ ($w > 1$ )
+The evaluation function for Weighted $A^\*$ is formulated as:
+
+$$f_w(n) = g(n) + w \cdot h(n), \quad \text{where } w \ge 1$$
+
+The weight parameter $w$ alters the search behavior along a continuum:
+* **Case $w = 1$**: Reduces identically to standard $A^\*$ search ($f(n) = g(n) + h(n) $) , providing absolute cost optimality.
+* **Case $w > 1$**: Amplifies the heuristic contribution. The algorithm treats remaining distance estimates as $w$ times more significant than accumulated travel expenses $g(n)$, forcing the priority queue to aggressively favor nodes closer to the destination.
+* **Case $w \to \infty$**: As $w$ increases relative to $g(n)$, the influence of $g(n)$ becomes negligible, causing Weighted $A^\*$ to degenerate into Greedy Best-First Search ($f(n) \approx w \cdot h(n) $).
+
+### 4.2.3. Step-by-Step Simple Graph Execution Trace (Footprint Comparison across $w = 1, 2, 2.5, 3$)
+To illustrate how increasing $w$ collapses the search footprint (the total number of expanded nodes), consider a graph where Start state $S$ branches into two distinct paths to Goal $G$:
+* **Path 1 (Optimal Path)**: $S \to A \to G$
+  * $c(S, A) = 2, h(A) = 4 \implies g(A) = 2$
+  * $c(A, G) = 4, h(G) = 0 \implies g(G) = 6$
+* **Path 2 (Suboptimal Path with Low Initial Heuristic)**: $S \to B \to G$
+  * $c(S, B) = 5, h(B) = 1 \implies g(B) = 5$
+  * $c(B, G) = 3, h(G) = 0 \implies g(G) = 8$
+
+Let us evaluate the node expansion footprints across different weight settings $w$:
+
+#### Footprint Comparison across Weights
+
+##### 1. Standard $A^*$ ($w = 1.0$)
+* $f(A) = g(A) + 1.0 \cdot h(A) = 2 + 4 = 6$
+* $f(B) = g(B) + 1.0 \cdot h(B) = 5 + 1 = 6$
+* Node $A$ is selected first (or tie-broken), leading to $G$ via Path 1 with cost $g(G) = 6$.
+* **Nodes Expanded**: $S, A$. Optimal path found: $S \to A \to G$ (Cost: $6$).
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+
+    S["S"]:::expanded
+    A["A"]:::expanded
+    B["B"]:::frontier
+    G["G"]:::goal
+
+    S -- "g=2" --> A
+    S -- "g=5" --> B
+    A -- "g=6" --> G
+    B -. "g=8" .-> G
+```
+
+##### 2. Moderate Weight ($w = 1.5$)
+* $f_{1.5}(A) = g(A) + 1.5 \cdot h(A) = 2 + 1.5(4) = 8.0$
+* $f_{1.5}(B) = g(B) + 1.5 \cdot h(B) = 5 + 1.5(1) = 6.5$
+* Node $B$ is expanded first because $f_{1.5}(B) = 6.5 < f_{1.5}(A) = 8.0$.
+* Node $B$ generates $G$ with path cost $g(G) = 8$. $f_{1.5}(G) = 8 + 0 = 8.0$.
+* Since $f_{1.5}(G) = 8.0 \le f_{1.5}(A) = 8.0$, Goal $G$ is reached directly via Path 2.
+* **Nodes Expanded**: $S, B$. Suboptimal path found: $S \to B \to G$ (Cost: $8$).
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+
+    S["S"]:::expanded
+    A["A"]:::frontier
+    B["B"]:::expanded
+    G["G"]:::goal
+
+    S -. "g=2" .-> A
+    S -- "g=5" --> B
+    A -. "g=6" .-> G
+    B -- "g=8" --> G
+```
+
+##### 3. Heavy Weight ($w = 2.5$)
+* $f_{2.5}(A) = 2 + 2.5(4) = 12.0$
+* $f_{2.5}(B) = 5 + 2.5(1) = 7.5$
+* Search aggressively pushes down $B$'s branch, reaching goal $G$ with minimal state exploration.
+* **Suboptimality Bound Verification**: Returned path cost $C = 8$. Optimal path cost $C^* = 6$. The solution satisfies $C = 8 \le w \cdot C^* = 2.5 \cdot 6 = 15$.
+
+### 4.2.4. Theoretical Properties: Completeness, Bounded Suboptimality ($C \le w \cdot C^* $), and Speedup
+* **Completeness**: Guaranteed on finite graphs (with positive edge costs $c(n, n') \ge \epsilon > 0$).
+* **Bounded Suboptimality Theorem**: Let $C^\*$ denote the optimal path cost from start to goal, and let $C$ denote the cost of the path returned by Weighted $A^*$ using an admissible heuristic $h(n)$. The solution cost $C$ is strictly upper-bounded by:
+
+$$C \le w \cdot C^*$$
+
+#### Derivation of the Suboptimality Bound
+
+$$
+\begin{alignat*}{4}
+&& C &= f_w(G) && \text{Upon goal selection, } h(G) = 0 \implies f_w(G) = g(G) = C \\
+&& &\le f_w(n) && \text{For any node } n \text{ on the optimal path residing on the Open List} \\
+&& &= g(n) + w \cdot h(n) && \text{By definition of } f_w(n) \\
+&& &\le w \cdot g(n) + w \cdot h(n) && \because w \ge 1 \implies g(n) \le w \cdot g(n) \text{ for } g(n) \ge 0 \\
+&& &= w \cdot (g(n) + h(n)) && \text{Factor out } w \\
+&& &\le w \cdot (g(n) + h^\*(n)) && \because h(n) \le h^\*(n) \text{ (Admissibility)} \\
+&& &= w \cdot C^\* && \because g(n) + h^\*(n) = C^\* \text{ along the optimal path}
+\end{alignat*}
+$$
+
+* **Computational Speedup**: By increasing $w$, Weighted $A^\*$ prunes large portions of the search space that standard $A^\*$ would otherwise explore to prove optimality. In empirical search domains, values of $w \in [1.2, 2.0]$ often yield order-of-magnitude reductions in node expansions while returning paths with $5\\%$ to $10\\%$ cost increase comparing to the optimal cost.
+
+## 4.3. Comprehensive Comparative Analysis
+
+The table below synthesizes the structural, computational, and theoretical properties of all informed search strategies covered in Module 3a:
+
+| Search Strategy | Evaluation Function $f(n)$ | Space Complexity | Time Complexity | Complete? | Optimal? | Primary Use Case / Characteristics |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Greedy Best-First Search** | $f(n) = h(n)$ | $O(b^m)$ | $O(b^m)$ | Tree: No<br>Graph: Yes | No | Extremely fast execution when heuristic is accurate; vulnerable to local optima and severe suboptimality. |
+| **$A^*$ Search** | $f(n) = g(n) + h(n)$ | $O(b^d)$ | $O(b^d)$ | Yes | Yes (Admissible/Consistent $h$) | Benchmark optimal search; severely constrained by exponential memory consumption in large state spaces. |
+| **Iterative Deepening $A^\*$ ($IDA^\*$)** | $f(n) = g(n) + h(n)$ with $f$-threshold | $O(b \cdot d)$ | $O(b^d)$ | Yes | Yes (Admissible/Consistent $h$) | Memory-constrained optimal search; eliminates $A^*$'s Open/Closed list RAM overhead via linear depth-first recursion. |
+| **Weighted $A^*$ Search** | $f(n) = g(n) + w \cdot h(n)$, $w > 1$ | $O(b^d)$ | $O(b^d)$ (Much smaller constant) | Yes | Bounded Suboptimal ($C \le w \cdot C^*$) | High-performance search balancing speed and solution quality; drastically reduces node expansions in massive domains. |
