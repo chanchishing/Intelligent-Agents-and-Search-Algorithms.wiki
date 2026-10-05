@@ -279,3 +279,259 @@ Let $b$ denote the maximum branching factor and $m$ denote the maximum depth of 
 * **Sensitivity**: Search efficiency is entirely dependent on heuristic quality. Minor errors in relative heuristic rankings can cause exponential increases in node expansions.
 * **Relation to Beam Search**: Beam Search is a memory-constrained variant of Greedy Best-First Search. Instead of retaining all generated nodes in the Open List, Beam Search restricts the Open List capacity to a fixed number $k$ (the "beam width"). Successors exceeding rank $k$ are permanently discarded, trading completeness for strict $O(k \cdot b)$ memory bounds.
 
+# 3. A* Search Algorithm
+
+## 3.1. Core Framework and Operational Architecture
+
+### 3.1.1. Combined Evaluation Function $f(n) = g(n) + h(n)$
+The $A^*$ Search algorithm is an informed pathfinding strategy designed to achieve both completeness and cost-optimality. It achieves this by combining the historical path cost $g(n)$ used in Uniform-Cost Search with the predictive heuristic estimate $h(n)$ used in Greedy Best-First Search.
+
+The overall evaluation function $f(n)$ assigns a total estimated cost to any candidate node $n$:
+
+$$f(n) = g(n) + h(n)$$
+
+where:
+* $g(n): S \to \mathbb{R}_{\ge 0}$ represents the exact accumulated path cost incurred from the start node $s_0$ to node $n$.
+* $h(n): S \to \mathbb{R}_{\ge 0}$ represents the estimated remaining cost from node $n$ to the closest goal state $g\_{\text{goal}}$.
+* $f(n)$ estimates the total cost of the complete solution path constrained to pass through node $n$.
+
+By incorporating $g(n)$, $A^\*$ penalizes long or expensive trajectories, preventing the algorithm from being tricked by misleadingly low $h(n)$ values along high-cost paths. By incorporating $h(n)$, $A^\*$ directs search progress toward the goal state rather than expanding nodes uniformly in all directions.
+
+### 3.1.2. Open List (Priority Queue) and Closed List Management
+$A^*$ maintains two core data structures during execution:
+* **Open List (Frontier)**: A min-priority queue containing all generated but unexpanded nodes, ordered strictly in ascending order of their total estimated evaluation cost $f(n)$. If two nodes share identical $f(n)$ values, ties are typically broken by selecting the node with the smaller $h(n)$ value (or larger $g(n)$ value) to prioritize nodes closer to the goal.
+* **Closed List (Explored Set)**: A hash set storing state identifiers of nodes that have already been expanded. In Graph Search, once a node is placed in the Closed List under a consistent heuristic, the algorithm guarantees that the optimal path to that node has been finalized, preventing redundant re-expansions.
+
+### 3.1.3. Node Expansion and Successor Generation Protocol
+The operational execution loop of $A^*$ Graph Search proceeds through the following steps:
+
+1. **Selection**: Extract the node $n$ with the minimal $f(n)$ value from the Open List.
+2. **Goal Test**: Evaluate whether $n$ satisfies the goal condition ($h(n) = 0$).
+   * *Critical Rule*: The goal test is performed **upon node selection (extraction from the Open List)**, NOT upon successor generation. Testing at generation time can return a suboptimal path because a cheaper path to the goal might remain unexpanded in the Open List.
+3. **Exploration**: Insert node $n$ into the Closed List.
+4. **Successor Generation**: For each child $n'$ produced by legal actions at $n$ with edge cost $c(n, n')$:
+   * Calculate tentative path cost: $g_{\text{tentative}}(n') = g(n) + c(n, n')$.
+   * Calculate total estimated cost: $f_{\text{tentative}}(n') = g_{\text{tentative}}(n') + h(n')$.
+   * **State Update Rules**:
+     * **Case A (Unvisited State)**: If $n'$ is neither in the Open List nor the Closed List, record its parent $n$, store $g(n')$ and $f(n')$, and insert $n'$ into the Open List.
+     * **Case B (State in Open List)**: If $n'$ is already in the Open List and $g_{\text{tentative}}(n') < g_{\text{existing}}(n')$, update $n'$ 's parent pointer to $n$, update $g(n')$ and $f(n')$, and decrease its key in the priority queue.
+     * **Case C (State in Closed List)**: If $n'$ is in the Closed List, under a consistent heuristic $h(n)$, $g_{\text{tentative}}(n') \ge g_{\text{existing}}(n')$ is guaranteed. Thus, the node in the Closed List is ignored and never reopened.
+
+## 3.2. Step-by-Step Simple Graph Execution Trace (Mermaid Diagrams)
+
+### 3.2.1. Step-by-Step $A^*$ Expansion Trace on a Simplified State Graph
+To directly compare $A^*$ with Greedy Best-First Search, consider the identical state space graph from Section 2 with Start state $S$, intermediate nodes $A, B, C$, and Goal state $G$. The heuristic estimates $h(n)$ and edge costs $c(n, n')$ are:
+* $h(S) = 10$
+* $h(A) = 3$, $c(S, A) = 5 \implies f(A) = 5 + 3 = 8$
+* $h(B) = 8$, $c(S, B) = 1 \implies f(B) = 1 + 8 = 9$
+* $h(C) = 2$, $c(A, C) = 6 \implies f(C) = (5 + 6) + 2 = 13$
+* $h(G) = 0$, $c(A, G) = 10 \implies f(G_{\text{via } A}) = (5 + 10) + 0 = 15$
+* $h(G) = 0$, $c(B, G) = 2 \implies f(G_{\text{via } B}) = (1 + 2) + 0 = 3$
+
+#### Step 0: Initialization
+Node $S$ is expanded (Active). Successors $A$ and $B$ are inserted into the Open List.
+
+```mermaid
+graph TD
+    classDef active fill:#fff2cc,stroke:#d6b656,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef unvisited fill:#ffffff,stroke:#333333,stroke-width:1px;
+
+    S["S (g=0, h=10, f=10)"]:::active
+    A["A (g=5, h=3, f=8)"]:::frontier
+    B["B (g=1, h=8, f=9)"]:::frontier
+    C["C (g=?, h=2, f=?)"]:::unvisited
+    G["G (g=?, h=0, f=?)"]:::unvisited
+
+    S -- "c=5" --> A
+    S -- "c=1" --> B
+    A -- "c=6" --> C
+    A -- "c=10" --> G
+    B -- "c=2" --> G
+```
+
+* **Open List**: $[A(f=8), B(f=9)]$
+* **Closed List**: $\{S\}$
+
+#### Step 1: Expansion of Node A
+Node $A$ is popped from the Open List because $f(A) = 8 < f(B) = 9$. $A$ becomes Active, $S$ transitions to Expanded. Successors $C$ and $G$ (via path $S \to A \to G$) are evaluated and placed in the Open List.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef active fill:#fff2cc,stroke:#d6b656,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+
+    S["S (g=0, h=10, f=10)"]:::expanded
+    A["A (g=5, h=3, f=8)"]:::active
+    B["B (g=1, h=8, f=9)"]:::frontier
+    C["C (g=11, h=2, f=13)"]:::frontier
+    G["G (g=15, h=0, f=15)"]:::frontier
+
+    S -- "c=5" --> A
+    S -- "c=1" --> B
+    A -- "c=6" --> C
+    A -- "c=10" --> G
+    B -- "c=2" --> G
+```
+
+* **Open List**: $[B(f=9), C(f=13), G(f=15)]$
+* **Closed List**: $\{S, A\}$
+
+#### Step 2: Expansion of Node B & Key Path Update for Goal Node G
+Node $B$ is popped from the Open List because $f(B) = 9 < f(C) = 13$. $B$ becomes Active. $B$'s successor $G$ is evaluated via path $S \to B \to G$:
+* $g_{\text{tentative}}(G) = g(B) + c(B, G) = 1 + 2 = 3$
+* $f_{\text{tentative}}(G) = 3 + 0 = 3$
+
+Since $g_{\text{tentative}}(G) = 3 < g_{\text{existing}}(G) = 15$, $A^*$ updates node $G$'s parent pointer to $B$, sets its $g(G) = 3, f(G) = 3$, and updates its position in the priority queue.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef active fill:#fff2cc,stroke:#d6b656,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+
+    S["S (g=0, h=10, f=10)"]:::expanded
+    A["A (g=5, h=3, f=8)"]:::expanded
+    B["B (g=1, h=8, f=9)"]:::active
+    C["C (g=11, h=2, f=13)"]:::frontier
+    G["G (g=3, h=0, f=3)"]:::frontier
+
+    S -- "c=5" --> A
+    S -- "c=1" --> B
+    A -- "c=6" --> C
+    A -- "c=10" --> G
+    B -- "c=2" --> G
+```
+
+* **Open List**: $[G(f=3), C(f=13)]$
+* **Closed List**: $\{S, A, B\}$
+
+#### Step 3: Selection of Goal Node G and Termination
+Node $G$ is popped from the Open List because $f(G) = 3 < f(C) = 13$. The goal test succeeds, and $A^*$ terminates.
+
+```mermaid
+graph TD
+    classDef expanded fill:#dae8fc,stroke:#6c8ebf,stroke-width:2px;
+    classDef frontier fill:#ffe6cc,stroke:#d79b00,stroke-width:2px;
+    classDef goal fill:#d5e8d4,stroke:#82b366,stroke-width:2px;
+
+    S["S (g=0, h=10, f=10)"]:::expanded
+    A["A (g=5, h=3, f=8)"]:::expanded
+    B["B (g=1, h=8, f=9)"]:::expanded
+    C["C (g=11, h=2, f=13)"]:::frontier
+    G["G (g=3, h=0, f=3)"]:::goal
+
+    S -- "c=5" --> A
+    S -- "c=1" --> B
+    A -- "c=6" --> C
+    A -- "c=10" --> G
+    B -- "c=2" --> G
+```
+
+* **Returned Optimal Path**: $S \to B \to G$
+* **Total Optimal Cost**: $g(G) = 3$
+
+### 3.2.2. Comparison with Greedy Selection & Uninformed Pathing
+* **Greedy Best-First Search Comparison**: GBFS selected path $S \to A \to G$ with cost 15 because it ignored $g(n)$ and chased $h(A) = 3$. In contrast, $A^*$ initially expanded $A$ because $f(A) = 8$, but because $g(A) = 5$ was accumulated, $f(G_{\text{via } A}) = 15$ proved unpromising. This allowed $f(B) = 9$ to be selected next, discovering the true optimal path cost $g(G) = 3$.
+* **Uniform-Cost Search Comparison**: UCS explores strictly in order of $g(n)$, expanding nodes in expanding concentric circles of cost. $A^*$ uses $h(n)$ to focus expansions toward $G$, reaching the goal while expanding far fewer total nodes than UCS.
+
+## 3.3. Theoretical Foundations and Optimality Guarantees
+
+### 3.3.1. Completeness Property
+$A^*$ Search is complete on finite graphs provided that all step costs are strictly positive and bounded away from zero:
+
+$$c(n, n') \ge \epsilon > 0$$
+
+This lower bound $\epsilon$ ensures that infinite sequences of zero-cost actions cannot cause the search to loop endlessly without increasing $g(n)$.
+
+### 3.3.2. Tree Search Optimality under Admissible Heuristics
+A heuristic $h(n)$ is **admissible** if it never overestimates the true minimal cost to reach the goal state $g_{\text{goal}}$:
+
+$$0 \le h(n) \le h^*(n) \quad \forall n \in S$$
+
+where $h^*(n)$ denotes the true optimal path cost from node $n$ to $g_{\text{goal}}$.
+
+#### Theorem
+If $h(n)$ is admissible, $A^*$ Tree Search is guaranteed to return an optimal solution path.
+
+#### Mathematical Derivation of Optimality
+Let $C^\*$ denote the cost of the optimal solution path to goal $G^\*$. Suppose a suboptimal goal node $G_2$ exists with path cost $g(G_2) > C^\*$. Assume $A^\*$ is about to select $G_2$ from the Open List.
+
+Let $n$ be an unexpanded node on the optimal path to $G^\*$. We prove that $f(n) < f(G_2)$, ensuring $n$ will always be expanded before $G_2$:
+
+
+$$\begin{alignat*}{4}
+&& f(G_2) &= g(G_2) + h(G_2) && \text{By definition of } f(n) \\
+&& &= g(G_2) && \because h(G_2) = 0 \text{ for goal states} \\
+&& &> C^\* && \text{By assumption that } G_2 \text{ is suboptimal} \\
+&& &= g(G^\*) && \text{Since } C^\* \text{ is the optimal path cost} \\
+&& &\ge g(n) + h^\*(n) && \text{Since } n \text{ lies on the optimal path to } G^* \\
+&& &\ge g(n) + h(n) && \because h(n) \le h^\*(n) \text{ (Admissibility)} \\
+&& &= f(n) && \text{By definition of } f(n)
+\end{alignat*}$$
+
+Since $f(n) \le C^* < f(G_2)$, the node $n$ on the optimal path will always have a strictly smaller evaluation cost than any suboptimal goal $G_2$. Therefore, $A^*$ can never select a suboptimal goal state $G_2$ for expansion, guaranteeing optimality.
+
+### 3.3.3. Graph Search Optimality under Consistent Heuristics (Elimination of Node Reopening)
+In Graph Search, state duplicates are tracked via the Closed List. Admissibility alone is insufficient to prevent reopening nodes in Graph Search unless path costs are monotonic.
+
+A heuristic $h(n)$ is **consistent (or monotonic)** if, for every node $n$ and every successor $n'$ generated by action $a$ with edge cost $c(n, n')$, it satisfies the triangle inequality:
+
+$$h(n) \le c(n, n') + h(n')$$
+
+#### Monotonicity Derivation ($f(n)$ is Non-Decreasing)
+We prove that consistency forces the evaluation function $f(n)$ to be non-decreasing along any search path:
+
+$$\begin{alignat*}{4}
+&& f(n') &= g(n') + h(n') && \text{By definition of } f(n') \\
+&& &= g(n) + c(n, n') + h(n') && \because g(n') = g(n) + c(n, n') \\
+&& &\ge g(n) + h(n) && \because c(n, n') + h(n') \ge h(n) \text{ (Consistency)} \\
+&& &= f(n) && \text{By definition of } f(n)
+\end{alignat*}$$
+
+Since $f(n') \ge f(n)$, the sequence of $f$-values along any path expanded by $A^*$ is monotonically non-decreasing.
+
+#### Elimination of Node Reopening
+Because $f(n)$ is non-decreasing, when $A^\*$ selects a node $n$ for expansion and places it in the Closed List, it has reached $n$ via the strict optimal path $g^\*(n)$. No subsequent path can reach $n$ with a lower $g(n)$ value. Thus, consistent heuristics guarantee that **nodes in the Closed List never need to be reopened**, ensuring maximal computational efficiency.
+
+## 3.4. Grid Pathfinding Empirical Case Study & Performance
+
+### 3.4.1. 20x20 Grid Environment: Start/Goal Locations, Obstacles, and Manhattan Distance
+To evaluate $A^*$ under realistic pathfinding conditions, the lecture analyzes a $20 \times 20$ grid environment with obstacles:
+* **Start State ($X$)**: Located in the upper-left corner $(0, 0)$.
+* **Goal State ($X$)**: Located in the lower-right corner $(19, 19)$.
+* **Obstacles**: Wall blocks requiring navigation around non-direct pathways.
+* **Heuristic Function**: Manhattan Distance $h(n) = |x_n - x_{\text{goal}}| + |y_n - y_{\text{goal}}|$ (which is admissible and consistent for 4-connected grid movement).
+
+### 3.4.2. Expansion Order Heat Map Analysis (213 Frontier Nodes vs. 39 Path Length)
+The lecture visualizes node expansions using a heat map where darker colors represent early expansions near the Start node and lighter colors represent later expansions near the Goal node:
+
+* **Node Expansion Behavior**: Early dark-colored expansions radiate outward from $(0, 0)$. As the search encounters obstacles, the frontier widens horizontally across the grid as alternative paths are evaluated.
+* **Final Solution Trajectory**: Represented by small white dots proceeding vertically down the left edge, cutting horizontally across the obstacle gap, and proceeding vertically to the Goal.
+* **Quantitative Results**:
+  * **Path Length**: 39 nodes in the final optimal path.
+  * **Frontier Node Count**: 213 total nodes added to the Open List in memory.
+
+### 3.4.3. Quantitative Performance Comparison: $A^*$ vs. Greedy Best-First Search
+In a head-to-head empirical comparison on a modified obstacle grid of the same dimensions:
+
+| Metric | $A^*$ Search | Greedy Best-First Search |
+| :--- | :--- | :--- |
+| **Path Length (Solution Quality)** | **39 nodes (Optimal)** | 57 nodes (Suboptimal) |
+| **Expanded Node Count** | **151 nodes** | 158 nodes |
+| **Optimality Guarantee** | Guaranteed via Admissible/Consistent $h(n)$ | None |
+| **Obstacle Handling** | Efficiently redirects via accumulated $g(n)$ | Easily trapped in obstacle pockets |
+
+This empirical case study demonstrates that Greedy Best-First Search not only found a path that was **46% longer** than the optimal path found by $A^*$, but it also required **more total node expansions** (158 vs. 151) because its myopic focus got stuck navigating obstacles.
+
+### 3.4.4. Exponential Memory Bottleneck of $A^*$ in Large State Spaces
+Despite its theoretical elegance, $A^*$ suffers from a severe practical limitation: **exponential memory growth**.
+
+* **Memory Usage**: $A^*$ must retain every generated node in memory within either the Open List or the Closed List to maintain search order and prevent duplicate expansions.
+* **Space Complexity**: $O(b^d)$, where $b$ is the effective branching factor and $d$ is the solution depth.
+* **Practical Failure Mode**: In large state spaces (e.g., $100 \times 100$ routing grids, 15-puzzle, 3D robotic motion planning), $A^*$ exhausts available system RAM long before finding a solution, generating millions of unexpanded frontier nodes that take up memory without contributing to the final path.
+
+This memory wall motivates advanced $A^\*$ variants such as **Iterative Deepening $A^\*$ ($IDA^\*$)** and **Weighted $A^\*$**, which manage memory bounds and trading speed for bounded suboptimality.
