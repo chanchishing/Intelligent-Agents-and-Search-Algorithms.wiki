@@ -91,7 +91,7 @@ To preserve sound search mechanics and mathematical guarantees, any heuristic fu
 
    * **Mathematical & Physical Meaning**: Edge costs $c(n, a, n')$ in state space graphs are non-negative ($c(n, a, n') \ge 0$). Consequently, estimated path costs cannot be negative, preventing artificial inflation of node priorities.
 
-### 1.2.3. Admissibility Property ($h(n) \le h^*(n)$)
+### 1.2.3. Admissibility Property ($h(n) \le h^*(n) $)
 
 A heuristic function $h(n)$ is defined as **admissible** if it never overestimates the true minimal cost required to reach a goal state from node $n$.
 
@@ -100,12 +100,12 @@ A heuristic function $h(n)$ is defined as **admissible** if it never overestimat
 
    $$\forall n \in S, \quad 0 \le h(n) \le h^*(n)$$
 
-2. **Intuition for CS Graduates**:
+2. **Intuition**:
    * An admissible heuristic acts as an **optimistic lower bound** on the remaining path cost.
-   * Because $h(n)$ is always lower bound optimistic ($h(n) \le h^*(n)$), search algorithms relying on admissible heuristics (such as $A^*$ Tree Search) will never prematurely discard or bypass a true optimal path in favor of an apparently cheaper suboptimal one.
-   * *Example*: Straight-line Euclidean distance $h_{\text{Euclidean}}(n)$ between two spatial coordinates is strictly admissible for physical road navigation because no physical driving path can be shorter than a straight line. Thus, $h_{\text{Euclidean}}(n) \le h^*(n)$ holds universally.
+   * Because $h(n)$ is always lower bound optimistic ($h(n) \le h^*(n) $), search algorithms relying on admissible heuristics (such as $A^\*$ Tree Search) will never prematurely discard or bypass a true optimal path in favor of an apparently cheaper suboptimal one.
+   * *Example*: Straight-line Euclidean distance $h\_{\text{Euclidean}}(n)$ between two spatial coordinates is strictly admissible for physical road navigation because no physical driving path can be shorter than a straight line. Thus, $h\_{\text{Euclidean}}(n) \le h^*(n)$ holds universally.
 
-### 1.2.4. Consistency (Monotonicity) Property & Triangle Inequality ($h(n) \le c(n, n') + h(n')$)
+### 1.2.4. Consistency (Monotonicity) Property & Triangle Inequality ($h(n) \le c(n, n') + h(n') $)
 
 A heuristic function $h(n)$ is defined as **consistent** (or **monotone**) if its estimates satisfy a local form of the **triangle inequality** across every edge in the state space graph.
 
@@ -115,7 +115,7 @@ A heuristic function $h(n)$ is defined as **consistent** (or **monotone**) if it
    $$h(n) \le c(n, n') + h(n')$$
 
 2. **Triangle Inequality Intuition**:
-   * In geometric terms, the estimated distance from $n$ directly to $n_{\text{goal}}$ ($h(n)$) cannot exceed the cost of taking a step to an intermediate neighbor $n'$ ($c(n, n')$) plus the estimated distance from $n'$ to $n_{\text{goal}}$ ($h(n')$).
+   * In geometric terms, the estimated distance from $n$ directly to $n_{\text{goal}}$ ($h(n) $) cannot exceed the cost of taking a step to an intermediate neighbor $n'$ ($c(n, n') $) plus the estimated distance from $n'$ to $n_{\text{goal}}$ ($h(n') $).
 
 3. **Mathematical Proof: Monotonic Non-Decreasing Sequence of $f(n)$**:
    When a heuristic is consistent, the evaluated total cost $f(n)$ along any path is guaranteed to be non-decreasing. We derive this algebraic property below:
@@ -131,5 +131,5 @@ $$\begin{alignat*}{4}
 
 4. **Impact on Search Execution & Node Reopening**:
    * Consistency is a stronger condition than admissibility (every consistent heuristic with $h(n_{\text{goal}}) = 0$ is guaranteed to be admissible, but not all admissible heuristics are consistent).
-   * **Elimination of Node Reopening**: When an $A^*$ Graph Search algorithm uses a consistent heuristic, the first time $A^*$ selects and expands a node $n$ from the open list, the accumulated path cost $g(n)$ is guaranteed to be the true minimal optimal cost to $n$.
-   * As a result, once a node is placed on the **closed list** (explored set), $A^*$ will never discover a shorter path to it later. Node reopening is completely eliminated, optimizing memory and execution efficiency.
+   * **Elimination of Node Reopening**: When an $A^\*$ Graph Search algorithm uses a consistent heuristic, the first time $A^\*$ selects and expands a node $n$ from the open list, the accumulated path cost $g(n)$ is guaranteed to be the true minimal optimal cost to $n$.
+   * As a result, once a node is placed on the **closed list** (explored set), $A^\*$ will never discover a shorter path to it later. Node reopening is completely eliminated, optimizing memory and execution efficiency.
