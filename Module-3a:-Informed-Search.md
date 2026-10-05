@@ -259,7 +259,7 @@ graph TD
 The trace above highlights the core vulnerability of Greedy Best-First Search:
 1. **Suboptimality**: The algorithm chose path $S \to A \to G$ with a cost of $15$ because $h(A) = 3$ appeared more promising than $h(B) = 8$. However, the optimal path is $S \to B \to G$ with a total cost of $c(S, B) + c(B, G) = 1 + 2 = 3$.
 2. **Local Optima Traps**: If $h(n)$ provides inaccurate guidance (e.g., in a maze with a dead-end wall that physically points toward the target location), Greedy Best-First Search blindly follows decreasing $h(n)$ values into dead-ends.
-3. **Absence of Cost-Based Backtracking**: Because $g(n)$ is ignored, accumulated travel expenses cannot force the algorithm to re-evaluate alternative branches until all lower-$h(n)$ paths are fully exhausted.
+3. **Absence of Cost-Based Backtracking**: Because $g(n)$ is ignored, accumulated travel expenses cannot force the algorithm to re-evaluate alternative branches until all lower- $h(n)$ paths are fully exhausted.
 
 ## 2.3. Theoretical Properties and Performance
 
