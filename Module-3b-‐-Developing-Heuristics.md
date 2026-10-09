@@ -233,7 +233,7 @@ $$\bigcup\limits_{k=1}^{K} S_k = S \quad \text{and} \quad S_i \cap S_j = \emptys
 
 When subsets are strictly disjoint, any move made by a tile in subset $S_i$ moves only a tile belonging to $S_i$. Thus, no single physical tile move can simultaneously contribute to reducing the sub-problem cost of $S_i$ and $S_j$. Consequently, the sum of the exact sub-problem costs across disjoint pattern databases is additively admissible:
 
-$$h_{\text{PDB}}(n) = \sum\limits_{k=1}^{K} h_{\text{PDB}, k}(n) \le h^*(n)$$
+$$h_{\text{PDB}}(n) = \sum\limits_{k=1}^{K} h_{\text{PDB}, k}(n) \le h^\*(n)$$
 
 ### 2.3.3 Numerical Walkthrough and Domination over Manhattan Distance
 Consider a disjoint partition of the $8$-tile puzzle into three pattern subsets:
@@ -256,7 +256,7 @@ $$\begin{alignat*}{4}
 
 For this same state configuration $n$, the standard Manhattan Distance heuristic might sum to $h_{\text{Manhattan}}(n) = 17$. 
 
-Because $h_{\text{PDB}}(n) = 19 > h_{\text{Manhattan}}(n) = 17$, the Pattern Database heuristic provides a strictly higher lower bound to $h^*(n)$ while preserving admissibility. This higher value reduces $A^*$ node expansions compared to Manhattan Distance.
+Because $h_{\text{PDB}}(n) = 19 > h_{\text{Manhattan}}(n) = 17$, the Pattern Database heuristic provides a strictly higher lower bound to $h^\*(n)$ while preserving admissibility. This higher value reduces $A^\*$ node expansions compared to Manhattan Distance.
 
 ## 2.4 Machine Learning and Data-Driven Approaches
 
@@ -270,7 +270,7 @@ $$\mathcal{L}(\theta) = \dfrac{1}{N} \sum\limits_{i=1}^{N} \left( h_\theta(\over
 While neural network heuristics $h_\theta(\overrightarrow{s})$ may occasionally violate strict admissibility ($h_\theta(\overrightarrow{s}) > h^*(\overrightarrow{s})$ for some states), they offer powerful function generalization across complex environments, dramatically outperforming classical handcrafted heuristics in search velocity.
 
 #### 2.4.2 Neural A* Algorithm Paradigm
-Neural $A^*$ is an end-to-end data-driven search framework that integrates deep neural networks directly into the node evaluation loop of $A^*$ search.
+Neural $A^\*$ is an end-to-end data-driven search framework that integrates deep neural networks directly into the node evaluation loop of $A^\*$ search.
 
 ##### PyTorch Architectural & Operational Paradigm
 In PyTorch, building and utilizing a learned heuristic model $h_\theta(\overrightarrow{s})$ follows a standard object-oriented and functional workflow:
@@ -313,7 +313,7 @@ In PyTorch, building and utilizing a learned heuristic model $h_\theta(\overrigh
    ```
 
 3. **Inference & Search Integration**:
-   During search evaluation, the network is set to evaluation mode (`model.eval()`) with gradient tracking disabled (`with torch.no_grad():`) to evaluate batched state tensors $\mathbf{S}_{\text{batch}}$ efficiently on GPU hardware, yielding heuristic estimates $h_\theta(\overrightarrow{s})$ for priority queue ordering $f(n) = g(n) + h_\theta(\overrightarrow{s})$.
+   During search evaluation, the network is set to evaluation mode (`model.eval()`) with gradient tracking disabled (`with torch.no_grad():`) to evaluate batched state tensors $\mathbf{S}\_{\text{batch}}$ efficiently on GPU hardware, yielding heuristic estimates $h_\theta(\overrightarrow{s})$ for priority queue ordering $f(n) = g(n) + h_\theta(\overrightarrow{s})$.
 
 ### 2.4.3 Self-Play, Reinforcement Learning, and Monte Carlo Tree Search in AlphaZero
 AlphaZero exemplifies learned heuristic systems in complex decision-making domains (e.g., Chess, Shogi, Go). It operates completely free of human domain knowledge or predefined opening books, acquiring strategy entirely through self-play reinforcement learning.
@@ -322,7 +322,7 @@ AlphaZero utilizes a deep neural network parameterized by weights $\theta$ that 
 1. **Policy Head $\overrightarrow{P}_\theta(a|\overrightarrow{s})$**: A vector of probabilities over all valid actions $a$, providing goal-directed move prioritization.
 2. **Value Head $V_\theta(\overrightarrow{s})$**: A scalar estimate of the expected game outcome from state $\overrightarrow{s}$ (acting as a learned cost-to-go / state-value heuristic).
 
-During move selection, AlphaZero executes Monte Carlo Tree Search (MCTS) guided by $\overrightarrow{P}_\theta$ and $V_\theta$. The MCTS search outputs an improved search policy vector $\overrightarrow{\pi}_i$. 
+During move selection, AlphaZero executes Monte Carlo Tree Search (MCTS) guided by $\overrightarrow{P}\_\theta$ and $V_\theta$. The MCTS search outputs an improved search policy vector $\overrightarrow{\pi}\_i$. 
 
 After playing self-play games to completion, outcome $z_i \in \{-1, +1\}$ is assigned. The neural network weights $\theta$ are trained end-to-end by minimizing a compound loss function balancing value accuracy, policy alignment, and $L_2$ weight regularization:
 
