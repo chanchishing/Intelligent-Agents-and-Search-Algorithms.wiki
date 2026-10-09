@@ -79,32 +79,32 @@ $$\begin{alignat*}{4}
 && &= h_1(n) && \\
 \end{alignat*}$$
 
-Because $h_2(n) \ge h_1(n)$ across all states $n$ and strictly exceeds $h_1(n)$ whenever any tile is more than one step away from its goal, **Manhattan Distance ($h_2$) strictly dominates Misplaced Tiles ($h_1$)**. In practice, $A^*$ guided by Manhattan Distance expands dramatically fewer nodes than $A^*$ guided by Misplaced Tiles.
+Because $h_2(n) \ge h_1(n)$ across all states $n$ and strictly exceeds $h_1(n)$ whenever any tile is more than one step away from its goal, **Manhattan Distance ($h_2$) strictly dominates Misplaced Tiles ($h_1$)**. In practice, $A^\*$ guided by Manhattan Distance expands dramatically fewer nodes than $A^*$ guided by Misplaced Tiles.
 
 ## 1.3 Performance Metrics and Design Trade-Offs
 
-### 1.3.1 Effective Branching Factor ($b^*$)
+### 1.3.1 Effective Branching Factor ($b^\*$)
 
-To quantify the efficiency gain provided by a heuristic function, AI researchers use the **Effective Branching Factor ($b^*$)**.
+To quantify the efficiency gain provided by a heuristic function, AI researchers use the **Effective Branching Factor ($b^\*$)**.
 
-If an $A^*$ search expands a total of $N$ nodes to find a goal state located at depth $d$, the effective branching factor $b^*$ is defined as the branching factor that a uniform tree of depth $d$ would require to contain $N + 1$ total nodes.
+If an $A^\*$ search expands a total of $N$ nodes to find a goal state located at depth $d$, the effective branching factor $b^*$ is defined as the branching factor that a uniform tree of depth $d$ would require to contain $N + 1$ total nodes.
 
 The mathematical relation governing $b^*$ is given by the geometric series:
 
-$$N + 1 = 1 + b^* + (b^*)^2 + \dots + (b^*)^d = \sum\limits_{k=0}^{d} (b^*)^k$$
+$$N + 1 = 1 + b^\* + (b^\*)^2 + \dots + (b^\*)^d = \sum\limits_{k=0}^{d} (b^\*)^k$$
 
 If $d$ is large, this relation can be approximated using the closed-form sum of a geometric series:
 
 $$\begin{alignat*}{4}
-&& N + 1 &= \sum\limits_{k=0}^{d} (b^*)^k && \\
-&& &= \dfrac{(b^*)^{d+1} - 1}{b^* - 1} && \text{Applying geometric sum formula } \sum\limits_{k=0}^{d} r^k = \dfrac{r^{d+1}-1}{r-1} \\
+&& N + 1 &= \sum\limits_{k=0}^{d} (b^\*)^k && \\
+&& &= \dfrac{(b^\*)^{d+1} - 1}{b^\* - 1} && \text{Applying geometric sum formula } \sum\limits_{k=0}^{d} r^k = \dfrac{r^{d+1}-1}{r-1} \\
 \end{alignat*}$$
 
 For an unguided brute-force search on a domain like the 8-tile puzzle, the physical branching factor is $b \approx 10$.
-* A weak heuristic (such as Misplaced Tiles) may reduce the effective branching factor to $b^* \approx 6$.
-* A strong, dominating heuristic (such as Manhattan Distance or pattern databases) can reduce $b^*$ down to $2$ or even $1.5$.
+* A weak heuristic (such as Misplaced Tiles) may reduce the effective branching factor to $b^\* \approx 6$.
+* A strong, dominating heuristic (such as Manhattan Distance or pattern databases) can reduce $b^\*$ down to $2$ or even $1.5$.
 
-Because total expanded nodes scale exponentially with depth ($O((b^*)^d)$), even a modest reduction in $b^*$ results in **exponential time and memory savings** during search.
+Because total expanded nodes scale exponentially with depth ($O((b^\*)^d) $), even a modest reduction in $b^*$ results in **exponential time and memory savings** during search.
 
 ### 1.3.2 Computational Cost vs. Expansion Savings Trade-Off
 
@@ -133,19 +133,19 @@ By amplifying the influence of $h(n)$, Weighted $A^*$ prioritizes goal-directed 
 
 ### 1.4.2 Bounded Suboptimality Guarantee ($w$-optimality)
 
-Because $w > 1$, $f_w(n)$ overestimates the true minimum cost, forfeiting strict admissibility. However, Weighted $A^*$ provides a mathematically proven **bounded suboptimality guarantee**:
+Because $w > 1$, $f_w(n)$ overestimates the true minimum cost, forfeiting strict admissibility. However, Weighted $A^\*$ provides a mathematically proven **bounded suboptimality guarantee**:
 
-If $h(n)$ is an admissible heuristic and $C^*$ is the optimal solution path cost, the cost $C$ of the path found by Weighted $A^*$ is bounded by:
+If $h(n)$ is an admissible heuristic and $C^\*$ is the optimal solution path cost, the cost $C$ of the path found by Weighted $A^\*$ is bounded by:
 
-$$C \le w \cdot C^*$$
+$$C \le w \cdot C^\*$$
 
 This property is known as $w$-optimality (or bounded suboptimality). It guarantees that the solution returned will be no worse than $w$ times the optimal cost.
 
 ### 1.4.3 Magnification Effects of Heuristic Quality
 
-Weighted $A^*$ magnifies both the strengths and weaknesses of the underlying heuristic function:
+Weighted $A^\*$ magnifies both the strengths and weaknesses of the underlying heuristic function:
 
-* **High-Quality Heuristic**: Provides accurate cost estimates close to $h^*(n)$. When paired with Weighted $A^*$, even a small weight $w$ (e.g., $w = 1.2$) yields massive runtime speedups while keeping the solution cost $C$ extremely close to $C^*$.
-* **Low-Quality Heuristic**: Poor guidance requires a large weight $w$ to see meaningful expansion reductions, which drastically increases the bound $w \cdot C^*$ and risks severe solution degradation.
+* **High-Quality Heuristic**: Provides accurate cost estimates close to $h^\*(n)$. When paired with Weighted $A^\*$, even a small weight $w$ (e.g., $w = 1.2$) yields massive runtime speedups while keeping the solution cost $C$ extremely close to $C^\*$.
+* **Low-Quality Heuristic**: Poor guidance requires a large weight $w$ to see meaningful expansion reductions, which drastically increases the bound $w \cdot C^\*$ and risks severe solution degradation.
 
 Thus, strong heuristic quality remains essential even when strict optimality is relaxed.
