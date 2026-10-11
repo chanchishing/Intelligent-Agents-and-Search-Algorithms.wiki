@@ -269,7 +269,7 @@ A **local optimum** (local maximum for maximization, local minimum for minimizat
 
 $$\forall \overrightarrow{s}' \in N(\overrightarrow{s}_{\text{local}}), \quad h(\overrightarrow{s}_{\text{local}}) \le h(\overrightarrow{s}')$$
 
-while there exists a global optimum $\overrightarrow{s}_{\text{global}} \in S$ with $h(\overrightarrow{s}_{\text{global}}) < h(\overrightarrow{s}_{\text{local}})$.
+while there exists a global optimum $\overrightarrow{s}_{\text{global}} \in S$ with $h(\overrightarrow{s}\_{\text{global}}) < h(\overrightarrow{s}\_{\text{local}}) $.
 
 Because standard Hill Climbing evaluates only immediate neighbors $N(\overrightarrow{s})$ (local vision), it cannot perceive higher peaks or lower valleys beyond its immediate horizon. Upon reaching $\overrightarrow{s}_{\text{local}}$, every available move worsens the evaluation metric. The greedy choice rule terminates the search, leaving the agent trapped.
 
@@ -288,4 +288,4 @@ On a plateau, the gradient of the objective function vanishes ($\nabla f \approx
 
 A **ridge** is a topography where the search landscape slopes upwards along a direction that does not align with the individual coordinate moves defined by the neighborhood operator $N(\overrightarrow{s})$.
 
-To ascend a narrow ridge, an agent must take a sequence of non-greedy or multi-step intermediate moves—such as moving slightly downhill or sideways along one dimension before climbing along another. Because standard Hill Climbing strictly forbids moves that do not yield an immediate improvement ($h(\overrightarrow{s}') \ge h(\overrightarrow{s})$), it cannot navigate along the ridge axis and remains stuck at an intermediate height.
+To ascend a narrow ridge, an agent must take a sequence of non-greedy or multi-step intermediate moves—such as moving slightly downhill or sideways along one dimension before climbing along another. Because standard Hill Climbing strictly forbids moves that do not yield an immediate improvement ($h(\overrightarrow{s}') \ge h(\overrightarrow{s}) $), it cannot navigate along the ridge axis and remains stuck at an intermediate height.
