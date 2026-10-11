@@ -289,3 +289,148 @@ On a plateau, the gradient of the objective function vanishes ($\nabla f \approx
 A **ridge** is a topography where the search landscape slopes upwards along a direction that does not align with the individual coordinate moves defined by the neighborhood operator $N(\overrightarrow{s})$.
 
 To ascend a narrow ridge, an agent must take a sequence of non-greedy or multi-step intermediate moves—such as moving slightly downhill or sideways along one dimension before climbing along another. Because standard Hill Climbing strictly forbids moves that do not yield an immediate improvement ($h(\overrightarrow{s}') \ge h(\overrightarrow{s}) $), it cannot navigate along the ridge axis and remains stuck at an intermediate height.
+
+# 3. Algorithmic Improvements and Variants of Hill Climbing
+
+Basic hill climbing offers extreme computational and memory efficiency, operating in $O(1)$ space complexity by keeping only the current candidate state $\overrightarrow{s}$ in memory. However, its pure greediness renders it highly vulnerable to search landscape topology pitfalls—frequently halting at suboptimal local extrema, stalling on zero-gradient plateaus, or becoming paralyzed along narrow ridges. To overcome these structural limitations, algorithmic enhancements introduce strategic stochasticity, controlled non-improving transitions, memory mechanisms, and multi-state population frameworks.
+
+## 3.1. Deconstructing Landscape Pitfalls
+
+Understanding why standard hill climbing fails requires analyzing the interplay between local vision and global topography. Because local search evaluates state quality strictly within an immediate neighborhood $N(\overrightarrow{s})$, it lacks global visibility across the state space $S$.
+
+### 3.1.1. The Fog Analogy for Local Maxima
+
+A local maximum (or local minimum in conflict-minimization problems) is a state $\overrightarrow{s}^* \in S$ such that:
+
+$$
+\forall \overrightarrow{s}' \in N(\overrightarrow{s}^*), \quad f(\overrightarrow{s}^\*) \ge f(\overrightarrow{s}') \quad \text{(or } h(\overrightarrow{s}^\*) \le h(\overrightarrow{s}') \text{)}
+$$
+
+while there exists some global optimum $\overrightarrow{s}\_{\text{global}}$ where $f(\overrightarrow{s}\_{\text{global}}) > f(\overrightarrow{s}^*) $.
+
+The lecture illustrates this limitation using the **Fog Analogy**: imagine a climber attempting to reach the highest mountain peak in a dense fog. The climber can only test terrain within a single step radius. Upon reaching the summit of a minor hill, every immediate step in all $360^\circ$ directions leads downward. Deprived of global vision, the climber concludes they have reached the global peak and stops climbing, unaware that a much taller mountain peak exists across an intervening valley.
+
+### 3.1.2. Plateau Navigation Constraints
+
+A **plateau** (or flat region) is a subset of states $P \subset S$ where the objective evaluation function exhibits zero gradient across neighboring configurations:
+
+$$
+\forall \overrightarrow{s}_i, \overrightarrow{s}_j \in P \text{ such that } \overrightarrow{s}_j \in N(\overrightarrow{s}_i), \quad h(\overrightarrow{s}_i) = h(\overrightarrow{s}_j)
+$$
+
+Plateaus severely impair local search in two ways:
+1. **Flat Local Maxima**: A plateau that sits higher than all surrounding non-plateau neighbors, from which no strictly improving move exists.
+2. **Shoulders**: A flat region that eventually leads to an upward slope. Standard hill climbing cannot distinguish a shoulder from a flat local maximum because every adjacent state yields an identical score change ($\Delta h = 0$). As a result, standard steepest-ascent search either halts prematurely or wanders aimlessly without direction.
+
+### 3.1.3. Ridge Traversal Bottlenecks
+
+A **ridge** is a narrow sequence of elevated states surrounded by steep downward drops in primary coordinate directions. To navigate along a ridge toward its apex, the optimal trajectory often requires moving diagonally or making a sequence of temporary non-greedy or multi-step coordinate modifications.
+
+Because standard single-variable neighbor generators modify one variable at a time (e.g., moving a single queen in one column or swapping two TSP stops), every immediate 1-step neighbor off the current ridge point drops strictly downhill. Basic hill climbing refuses to accept intermediate downhill moves ($\Delta h > 0$), preventing the search from traversing the ridge toward the global peak.
+
+## 3.2. Exploration vs. Exploitation Enhancements
+
+To prevent search paralysis, local search algorithms balance **exploitation** (aggressively climbing local gradients) with **exploration** (sampling diverse, unexplored regions of $S$).
+
+### 3.2.1. Random-Restart Hill Climbing
+
+Random-Restart Hill Climbing conducts a series of independent hill-climbing searches, each initialized from a uniformly sampled random state $\overrightarrow{s}_0 \sim U(S)$. Each individual run climbs until it reaches a local optimum. The algorithm tracks the best overall solution found across all iterations.
+
+#### 3.2.1.1. Probabilistic Landscape Coverage Analysis
+
+Let $p$ denote the probability that a single, randomly initialized hill-climbing search successfully converges to the global optimum $\overrightarrow{s}^*$:
+
+$$
+p = P(\text{converge to } \overrightarrow{s}^* \text{ from } \overrightarrow{s}_0 \sim U(S))
+$$
+
+Assuming independent and identically distributed (i.i.d.) random restarts, the probability of failing to reach the global optimum in $k$ consecutive restarts is $(1 - p)^k$. Consequently, the cumulative probability of finding the global optimum $P_{\text{success}}(k)$ after $k$ restarts is:
+
+$$
+\begin{alignat*}{4}
+&& P_{\text{failure}}(k) &= (1 - p)^k && \text{Probability of missing global optimum in all } k \text{ runs} \\
+&& P_{\text{success}}(k) &= 1 - (1 - p)^k && \text{Complementary probability of at least 1 success} \\
+\end{alignat*}
+$$
+
+As $k \to \infty$, $P_{\text{success}}(k) \to 1$, guaranteeing asymptotic completeness provided $p > 0$. The expected number of restarts $E[k]$ required to find the global optimum follows a Geometric distribution:
+
+$$
+E[k] = \dfrac{1}{p}
+$$
+
+If $p$ is moderately high, Random-Restart Hill Climbing is remarkably effective, turning a simple greedy heuristic into a robust global optimizer.
+
+### 3.2.2. First-Choice Hill Climbing
+
+When the neighborhood size $|N(\overrightarrow{s})|$ is extremely large (e.g., high-dimensional continuous parameters or complex combinatorial assignments), evaluating all $m = |N(\overrightarrow{s})|$ neighbors at every step incurs prohibitive computational overhead $O(m)$.
+
+First-Choice Hill Climbing optimizes per-iteration evaluation cost by sampling neighbors sequentially in random order. It immediately accepts and moves to the **first generated neighbor** $\overrightarrow{s}' \in N(\overrightarrow{s})$ that satisfies $h(\overrightarrow{s}') < h(\overrightarrow{s})$ (for minimization), without evaluating the remainder of the neighborhood:
+
+$$
+\text{Accept } \overrightarrow{s}' \quad \text{iff} \quad \Delta h = h(\overrightarrow{s}') - h(\overrightarrow{s}) < 0
+$$
+
+This strategy reduces the average neighbor evaluation cost from $O(|N(\overrightarrow{s})|)$ to $O(1 / \text{density of improving moves})$, making it ideal for high-density landscape regions with large neighborhoods.
+
+### 3.2.3. Stochastic Hill Climbing
+
+Unlike standard steepest-ascent hill climbing (which deterministically picks the absolute best neighbor) or first-choice search (which takes the first improving neighbor), Stochastic Hill Climbing evaluates all improving neighbors $N^+(\overrightarrow{s}) = \{\overrightarrow{s}' \in N(\overrightarrow{s}) \mid h(\overrightarrow{s}') < h(\overrightarrow{s})\}$ and selects one probabilistically.
+
+The selection probability $P(\overrightarrow{s}')$ for an improving candidate $\overrightarrow{s}' \in N^+(\overrightarrow{s})$ is typically weighted proportional to the magnitude of its score improvement $\Delta h_{\text{imp}}(\overrightarrow{s}') = h(\overrightarrow{s}) - h(\overrightarrow{s}') > 0$:
+
+$$
+P(\overrightarrow{s}') = \dfrac{\Delta h_{\text{imp}}(\overrightarrow{s}')}{\sum\limits_{\overrightarrow{u} \in N^+(\overrightarrow{s})} \Delta h_{\text{imp}}(\overrightarrow{u})}
+$$
+
+By maintaining greedy bias toward steeper slopes while introducing selection randomness, Stochastic Hill Climbing avoids committing prematurely to a single local trajectory, improving performance on rugged terrains.
+
+### 3.2.4. Sideways Moves (Flat Local Search)
+
+To navigate plateaus and shoulders, Sideways Move Hill Climbing relaxes the strict improvement condition, permitting transitions to neighboring states with equal objective values ($\Delta h = 0$):
+
+$$
+\text{Accept } \overrightarrow{s}' \quad \text{if} \quad h(\overrightarrow{s}') \le h(\overrightarrow{s})
+$$
+
+#### 3.2.4.1. Infinite Loop Prevention & Step Thresholding
+
+If a plateau is a flat local maximum without any adjacent upward slopes, allowing unrestricted sideways moves causes the search to wander infinitely in an $O(\infty)$ loop. 
+
+To enforce algorithmic termination and convergence, a maximum allowable consecutive sideways step limit $M_{\text{max}}$ is established. The search increments a counter $m_{\text{sideways}}$ on each equal-cost transition ($\Delta h = 0$) and resets $m_{\text{sideways}} = 0$ whenever a strict improvement ($\Delta h < 0$) is achieved:
+
+$$
+\text{Termination Condition: } m_{\text{sideways}} \ge M_{\text{max}}
+$$
+
+In empirical benchmarks (e.g., 8-Queens), allowing up to $M_{\text{max}} = 100$ sideways moves increases the success rate of finding a global optimum from $\approx 14\%$ (pure hill climbing) to over $94\%$.
+
+## 3.3. Overview of Advanced Local Search Frameworks
+
+When local adjustments are insufficient, metaheuristic frameworks introduce advanced mechanisms such as population memory, temperature-guided stochastic acceptance, tabu memory, and parallel beam tracking.
+
+### 3.3.1. Population-Based Search (Genetic Algorithms)
+
+Rather than maintaining a single state vector $\overrightarrow{s}$, Population-Based Methods maintain a set of $K$ candidate configurations simultaneously, denoted as a population $P_t = \{\overrightarrow{s}_1, \overrightarrow{s}_2, \dots, \overrightarrow{s}_K\}$.
+
+In Genetic Algorithms (GA), new candidate configurations are created by combining pieces of high-fitness parents through crossover (recombination) and applying random mutation:
+
+1. **Selection**: Parents are chosen from $P_t$ biased by fitness score $f(\overrightarrow{s})$.
+2. **Crossover (Recombination)**: Sub-structures of two parent vectors $\overrightarrow{s}_A$ and $\overrightarrow{s}_B$ are spliced to form offspring $\overrightarrow{s}_{\text{child}}$.
+3. **Mutation**: Small random perturbations are applied to individual variables to maintain genetic diversity.
+
+If one candidate branch becomes trapped in a local optimum, other population members across different landscape regions continue exploring, significantly improving overall global convergence.
+
+### 3.3.2. Non-Greedy Escape Frameworks
+
+Advanced single-state frameworks escape local optima by deliberately accepting non-improving or downhill moves under controlled conditions:
+
+* **Simulated Annealing**: Inspired by physical metallurgy, the algorithm accepts non-improving moves ($\Delta h > 0$) probabilistically according to the Metropolis criterion:
+  
+  $$
+  P(\text{accept downhill move}) = \exp\left( - \dfrac{\Delta h}{T_k} \right)
+  $$
+  
+  where $T_k$ represents a system temperature parameter that monotonically decays over time according to a cooling schedule. At high initial temperatures $T_0$, the algorithm explores broadly; as $T_k \to 0$, it transitions into pure greedy hill climbing.
+* **Tabu Search**: Maintains a short-term memory structure (a *Tabu List*) recording recently visited states or operators, forbidding reversal moves to prevent cyclic looping on plateaus.
+* **Local Beam Search**: Maintains $k$ parallel search states. At each iteration, all neighbors of all $k$ states are generated, and the top $k$ overall performers across the joint pool are retained, sharing information across parallel search threads.
