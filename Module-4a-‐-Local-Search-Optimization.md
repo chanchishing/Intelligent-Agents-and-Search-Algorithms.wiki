@@ -40,7 +40,7 @@ $$
 3. **Objective / Heuristic Function ($f(s)$ or $h(s) $)**: A real-valued function $f: S \to \mathbb{R}$ mapping each state $s$ to a quantitative score. In minimization problems (such as constraint violation counting), $h(s)$ quantifies the degree of conflict in configuration $s$, where $h(s) = 0$ indicates a fully valid solution:
 
 $$
-s^* = \arg\min\limits_{s \in S} h(s)
+s^* = \underset{s \in S}{\mathrm{argmax}}~h(s)
 $$
 
 Unlike classical path search models, configuration formulations do **not** include an explicit path cost function $g(n)$, as intermediate transition steps carry no penalty or value.
@@ -51,7 +51,7 @@ The choice of state encoding directly influences the size of the state space $|S
 
 #### 1.2.2.1. Mathematical Analysis: The 8-Queens State Space
 
-Consider the classic 8-Queens problem. A naive representation allowing arbitrary placements of $8$ queens on an $8 \times 8$ chessboard yields a state space size of:
+Consider the classic 8-Queens problem to place $8$ chess queens on an $8 \times 8$ chessboard such that no two queens attack each other—meaning no two queens share the same row, column, or diagonal. A naive representation allowing arbitrary placements of $8$ queens on an $8 \times 8$ chessboard yields a state space size of:
 
 $$
 |S_{\text{naive}}| = \binom{64}{8} = \dfrac{64!}{8! \cdot (64 - 8)!} = 4,426,165,368 \text{ states}
@@ -71,7 +71,7 @@ $$
 \end{alignat*}
 $$
 
-**CS Intuition**: Although the compact array encoding reduces the search space by a factor of over $263$ (from $\sim 4.42 \times 10^9$ down to $\sim 1.68 \times 10^7$), exploring $16.78$ million states via exhaustive enumeration remains computationally impractical for real-time systems. As problem dimensions scale (e.g., $N$-Queens where $|S| = N^N$), local search methods become essential to navigate these combinatorial state spaces without constructing full search trees.
+**Complexity Intuition**: Although the compact array encoding reduces the search space by a factor of over $263$ (from $\sim 4.42 \times 10^9$ down to $\sim 1.68 \times 10^7$), exploring $16.78$ million states via exhaustive enumeration remains computationally impractical for real-time systems. As problem dimensions scale (e.g., $N$-Queens where $|S| = N^N$), local search methods become essential to navigate these combinatorial state spaces without constructing full search trees.
 
 ## 1.3. Classic Benchmark Configuration Problems
 
@@ -82,10 +82,10 @@ $$
 * **Objective Function $h(s)$**: Number of pairs of queens attacking each other. A pair $(i, j)$ with $1 \le i < j \le 8$ is in conflict if:
 
 $$
-r_i = r_j \quad \text{(same row)} \quad \lor \quad |r_i - r_j| = |i - j| \quad \text{(same diagonal)}
+r_i = r_j \quad \text{(same row)} \lor |r_i - r_j| = |i - j| \quad \text{(same diagonal)}
 $$
 
-* **Goal Condition**: Find $s^*$ such that $h(s^*) = 0$.
+* **Goal Condition**: Find $s^*$ such that $h(s^\*) = 0$.
 
 ### 1.3.2. Graph Coloring Problem
 
