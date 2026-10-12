@@ -416,7 +416,7 @@ Rather than maintaining a single state vector $\overrightarrow{s}$, Population-B
 In Genetic Algorithms (GA), new candidate configurations are created by combining pieces of high-fitness parents through crossover (recombination) and applying random mutation:
 
 1. **Selection**: Parents are chosen from $P_t$ biased by fitness score $f(\overrightarrow{s})$.
-2. **Crossover (Recombination)**: Sub-structures of two parent vectors $\overrightarrow{s}_A$ and $\overrightarrow{s}_B$ are spliced to form offspring $\overrightarrow{s}_{\text{child}}$.
+2. **Crossover (Recombination)**: Sub-structures of two parent vectors $\overrightarrow{s}_A$ and $\overrightarrow{s}\_B$ are spliced to form offspring $\overrightarrow{s}\_{\text{child}}$.
 3. **Mutation**: Small random perturbations are applied to individual variables to maintain genetic diversity.
 
 If one candidate branch becomes trapped in a local optimum, other population members across different landscape regions continue exploring, significantly improving overall global convergence.
@@ -426,10 +426,8 @@ If one candidate branch becomes trapped in a local optimum, other population mem
 Advanced single-state frameworks escape local optima by deliberately accepting non-improving or downhill moves under controlled conditions:
 
 * **Simulated Annealing**: Inspired by physical metallurgy, the algorithm accepts non-improving moves ($\Delta h > 0$) probabilistically according to the Metropolis criterion:
-  
-  $$
-  P(\text{accept downhill move}) = \exp\left( - \dfrac{\Delta h}{T_k} \right)
-  $$
+ 
+  $$P(\text{accept downhill move}) = \exp\left( - \dfrac{\Delta h}{T_k} \right)$$
   
   where $T_k$ represents a system temperature parameter that monotonically decays over time according to a cooling schedule. At high initial temperatures $T_0$, the algorithm explores broadly; as $T_k \to 0$, it transitions into pure greedy hill climbing.
 * **Tabu Search**: Maintains a short-term memory structure (a *Tabu List*) recording recently visited states or operators, forbidding reversal moves to prevent cyclic looping on plateaus.
