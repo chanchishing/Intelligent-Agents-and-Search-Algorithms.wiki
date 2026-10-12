@@ -250,3 +250,137 @@ Simulated Annealing iterations continue until one or more termination conditions
 2. Maximum Iteration Budget ($t \ge t_{max}$): Sets an upper bound on total function evaluations, guaranteeing deterministic computational runtime limits.
 3. Solution Stagnation: The algorithm tracks performance history and terminates if no objective improvement ($\Delta E < 0$) or minimal state changes occur over $X$ consecutive iterations.
 4. Target Cost Threshold ($E(\overrightarrow{x}\_{current}) \le E_{target} $): Search terminates immediately once the candidate solution achieves a predefined acceptable quality threshold.
+
+# 3. Genetic Algorithms (GA)
+
+## 3.1 Evolutionary Principles and Biological Analogy
+
+Genetic Algorithms (GAs) are population-based metaheuristic search techniques inspired by the mechanics of natural selection and biological evolution. Unlike single-point search algorithms such as Simulated Annealing—which evaluate and transform a single candidate vector $\overrightarrow{x}$ at a time—Genetic Algorithms maintain a population $\mathcal{P}_t$ consisting of $K$ candidate solution vectors simultaneously:
+
+$$\mathcal{P}_t = \left\\{ \overrightarrow{x}_1^{(t)}, \overrightarrow{x}_2^{(t)}, \dots, \overrightarrow{x}_K^{(t)} \right\\}$$
+
+The fundamental computational rationale of population-based search is the **Building Block Hypothesis**: even suboptimal or low-performing individual solutions within a population may contain high-quality partial structures (schemata or building blocks). By maintaining a diverse candidate population, a GA can explore multiple distinct regions of the search space $\mathcal{S}$ concurrently and recombine promising partial solutions to synthesize superior offspring in subsequent generations.
+
+GAs establish a direct mapping between biological evolution and computational search:
+
+1. Individual / Candidate Solution: A single state vector $\overrightarrow{x}_i \in \mathcal{S}$ represents an organism or individual within the population.
+2. Chromosome / Genome: The encoded string representation of the solution vector $\overrightarrow{x}_i$ composed of individual variables or characters (genes).
+3. Fitness Function $f(\overrightarrow{x})$: The objective measure evaluating an individual's quality or adaptation to the environment, determining its reproductive capability.
+4. Natural Selection: A stochastic operator favoring higher-fitness individuals to pass their genetic material to the next generation (survival of the fittest).
+5. Crossover (Recombination): An operator combining genetic material from two parent individuals to produce new offspring.
+6. Mutation: A stochastic background operator introducing small random alterations into an individual's chromosome to maintain genetic diversity.
+
+## 3.2 Chromosome Representation and Fitness Evaluation
+
+### 3.2.1 Solution Encoding Schemes
+
+To apply Genetic Algorithms to a problem, candidate states must be encoded into digital chromosome strings over a finite alphabet. The choice of encoding directly dictates how genetic operators manipulate solution structures.
+
+Common encoding paradigms include:
+
+1. Permutation Encoding
+In permutation encoding, a chromosome represents an ordered list or permutation of discrete items.
+- Example (8-Queens Problem): An 8-queen chessboard arrangement can be represented as a 1D permutation vector $\overrightarrow{x} = \left( r_0, r_1, r_2, r_3, r_4, r_5, r_6, r_7 \right)$, where the array index $i \in \{0, 1, \dots, 7\}$ denotes the column index and the value $r_i \in \{0, 1, \dots, 7\}$ denotes the row placement of the queen in column $i$. Because $\overrightarrow{x}$ is constrained to be a permutation of $\{0, 1, \dots, 7\}$, no two queens can share the same row by construction.
+- For example, the chromosome vector $\overrightarrow{x} = (4, 7, 0, 2, 5, 1, 6, 3)$ places the queen in Column 0 at Row 4, Column 1 at Row 7, and so on.
+
+2. Binary Matrix / Bitstring Encoding
+A candidate state is flattened into a binary string of 0s and 1s.
+- Example (8-Queens Problem): An $8 \times 8$ grid is represented as a flattened bitstring of length $64$, where a bit value of $1$ indicates the presence of a queen at grid position $(i, j)$ and $0$ indicates an empty square. While versatile, binary encodings for constrained problems often require repair mechanisms or penalty functions to handle invalid states (e.g., boards with more or fewer than 8 total queens).
+
+### 3.2.2 Fitness Function and Selection Mechanics
+
+The fitness function $f(\overrightarrow{x})$ quantifies the adaptation of individual $\overrightarrow{x}$. In maximization problems, fitness directly tracks the objective value; in minimization problems, cost functions are inverted (e.g., $f(\overrightarrow{x}) = \dfrac{1}{1 + E(\overrightarrow{x})}$).
+
+For the 8-Queens problem, fitness $f(\overrightarrow{x})$ is defined as the number of non-attacking queen pairs. For 8 queens, the maximum theoretical number of non-attacking pairs is $\dbinom{8}{2} = 28$. An optimal solution state $\overrightarrow{x}^*$ achieves $f(\overrightarrow{x}^\*) = 28$.
+
+#### Fitness-Proportional (Roulette Wheel) Selection
+Under standard fitness-proportional selection, the probability $P_{s{}elect}(\overrightarrow{x}\_i)$ that individual $\overrightarrow{x}\_i$ is selected for reproduction is directly proportional to its fitness relative to the total population fitness:
+
+$$\begin{alignat*}{4}
+&& P_{select}(\overrightarrow{x}_i) &= \dfrac{f(\overrightarrow{x}_i)}{\sum\limits_{j=1}^{K} f(\overrightarrow{x}_j)} && \text{Normalized Selection Probability} \\
+\end{alignat*}$$
+
+#### Step-by-Step Selection Probability Derivation Example
+Consider a small population of $K = 4$ candidate solutions for the 8-Queens problem evaluated with fitness values $f(\overrightarrow{x}_1) = 24$, $f(\overrightarrow{x}_2) = 20$, $f(\overrightarrow{x}_3) = 10$, and $f(\overrightarrow{x}_4) = 26$.
+
+$$\begin{alignat*}{4}
+&& \sum\limits_{j=1}^{4} f(\overrightarrow{x}_j) &= 24 + 20 + 10 + 26 && \text{Compute Total Population Fitness} \\
+&& &= 80 && \\
+&& P_{select}(\overrightarrow{x}_1) &= \dfrac{24}{80} = 0.3000 && \text{30.0% Selection Chance} \\
+&& P_{select}(\overrightarrow{x}_2) &= \dfrac{20}{80} = 0.2500 && \text{25.0% Selection Chance} \\
+&& P_{select}(\overrightarrow{x}_3) &= \dfrac{10}{80} = 0.1250 && \text{12.5% Selection Chance (Low fitness retains non-zero selection chance)} \\
+&& P_{select}(\overrightarrow{x}_4) &= \dfrac{26}{80} = 0.3250 && \text{32.5% Selection Chance (Highest fitness candidate)} \\
+\end{alignat*}$$
+
+Maintaining non-zero probability for lower-fitness individuals (e.g., $\overrightarrow{x}\_3$ with $P_{s{}elect} = 12.5\% $) is essential to prevent premature destruction of useful sub-structures that might exist in overall weak solutions.
+
+## 3.3 Genetic Operators: Selection Methods, Crossover, and Mutation
+
+### 3.3.1 Crossover (Recombination) Operators
+
+Crossover combines genetic material from two parent vectors $\overrightarrow{p}_1$ and $\overrightarrow{p}_2$ to generate offspring $\overrightarrow{c}_1$ and $\overrightarrow{c}_2$. Crossover occurs with a defined probability $P_c$ (typically $0.7 \le P_c \le 0.9$).
+
+1. Single-Point Crossover
+A random crossover index $k \in \{1, 2, \dots, L-1\}$ is selected along chromosome length $L$. The parents are split at position $k$:
+- Offspring $\overrightarrow{c}_1$ inherits genes $1 \dots k$ from $\overrightarrow{p}_1$ and $k+1 \dots L$ from $\overrightarrow{p}_2$.
+- Offspring $\overrightarrow{c}_2$ inherits genes $1 \dots k$ from $\overrightarrow{p}_2$ and $k+1 \dots L$ from $\overrightarrow{p}_1$.
+- Limitation: Single-point crossover preserves contiguous segments but risks breaking critical building blocks if the split point falls inside a functional contiguous group.
+
+2. Multi-Point Crossover
+Two or more crossover indices $\{k_1, k_2, \dots\}$ are chosen, and segments between split points are alternated between parents.
+- Advantage: Facilitates greater genetic mixing across non-contiguous building blocks.
+- Disadvantage: Higher risk of disrupting established co-adapted gene combinations.
+
+3. Uniform / Positional Crossover
+For each gene position $i \in \{1, \dots, L\}$, a gene is inherited independently from $\overrightarrow{p}_1$ with probability $p = 0.5$, or from $\overrightarrow{p}_2$ with probability $1 - p$.
+- Application: Effective when gene positions have no spatial linkage or order dependencies.
+
+4. Order Crossover (OX)
+Designed specifically for permutation-based representations (e.g., TSP or row permutations) to avoid duplicate elements.
+- Procedure: A contiguous sub-segment is copied directly from $\overrightarrow{p}_1$ into offspring $\overrightarrow{c}_1$. The remaining unassigned positions are filled sequentially using elements from $\overrightarrow{p}_2$ in the exact relative order in which they appear, skipping elements already present in the segment.
+
+### 3.3.2 Mutation Operators
+
+Mutation introduces random changes into offspring chromosomes with a low mutation probability per gene $P_m$ (typically $0.01 \le P_m \le 0.05$).
+
+Functions of Mutation:
+1. Diversity Restoration: Injects new genetic variations into the population that may have been lost due to selection pressure.
+2. Local Perturbation: Allows localized fine-tuning around parent solutions in continuous or discrete state spaces.
+
+For 8-Queens permutation encoding, a mutation can swap the row assignments of two columns or assign a single column to a new random row index.
+
+## 3.4 Population Dynamics and Algorithm Execution
+
+### 3.4.1 Complete Genetic Algorithm Workflow
+
+```mermaid
+graph TD
+    A["Initialize Random Population P_0 of K Individuals"] --> B["Evaluate Fitness f(x_i) for all x_i in P_t"]
+    B --> C{"Termination Condition Met?"}
+    C -- "Yes" --> D["Return Best Solution x*"]
+    C -- "No" --> E["Select Parent Pairs via Selection Mechanics"]
+    E --> F["Apply Crossover with Probability P_c to create Offspring"]
+    F --> G["Apply Mutation with Probability P_m to Offspring"]
+    G --> H["Form Next Population P_{t+1}"]
+    H --> B
+```
+
+### 3.4.2 Exploration vs. Exploitation Trade-off in GAs
+
+| Operational Aspect | Over-Exploration (Excessive Randomness) | Over-Exploitation (Premature Convergence) |
+| :--- | :--- | :--- |
+| **Root Causes** | Extremely high mutation rate $P_m \gg 0.1$, negligible selection pressure, huge random diversity | Low mutation rate $P_m \approx 0$, aggressive selection favoring top individual, small population size $K$ |
+| **Search Behavior** | Search degenerates into undirected random sampling | Population homogeneity collapses rapidly into a single local sub-optimal peak |
+| **Consequences** | Inability to refine high-fitness building blocks into an optimal solution | Loss of genetic diversity; trapped in local optima with no capacity to escape |
+
+### 3.4.3 Practical Parameter Tuning Guidelines and Rules of Thumb
+
+1. Standard Baseline Recommendations:
+   - Population Size ($K$): $50 \le K \le 300$ individuals.
+   - Crossover Probability ($P_c$): $0.70 \le P_c \le 0.90$.
+   - Mutation Probability ($P_m$): $0.01 \le P_m \le 0.05$ (or $\dfrac{1}{L}$ per gene, where $L$ is chromosome length).
+
+2. Diagnostic Monitoring and Parameter Sweeping:
+   - **Diversity Collapse**: If all chromosomes in $\mathcal{P}_t$ become identical early in execution, increase mutation rate $P_m$, reduce selection pressure, or expand population size $K$.
+   - **Parameter Sweeping Workflow**: Adjust one parameter systematically while holding all other parameters fixed to isolate non-linear parameter interactions.
+   - **Domain Alignment**: Align encoding schemes and crossover operators with natural problem constraints (e.g., using Order Crossover for permutation-based ordering tasks).
