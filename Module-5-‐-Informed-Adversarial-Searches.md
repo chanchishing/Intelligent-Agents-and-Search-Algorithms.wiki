@@ -265,3 +265,160 @@ Static feature weights $\overrightarrow{w}$ are insufficient because the strateg
 * **Endgame Phase:** Pawn structure and passed-pawn progression carry significantly higher weight coefficients ($w_i$), whereas early-game opening control features lose relevance.
 
 Consequently, advanced engines dynamically adjust weight vectors $\overrightarrow{w}(t)$ as a function of game progress $t$, or learn feature representations automatically from data.
+
+# 3. Alpha-Beta Pruning
+
+## 3.1 Pruning Principles & State Variables
+
+### 3.1.1 Concept of Subtree Elimination (Preserving Minimax Optimality)
+Alpha-Beta Pruning is an algorithmic optimization applied to the standard Minimax search framework. It dramatically speeds up game-tree exploration by dynamically skipping ("pruning") subtrees that are mathematically guaranteed to have no influence on the final optimal decision at the root node.
+
+Crucially, Alpha-Beta Pruning is an **exact optimization**: it does not alter or approximate the value returned by Minimax. The exact same move is chosen as would be selected by an exhaustive full-tree Minimax search, but with a fraction of the computational effort.
+
+### 3.1.2 Boundary Parameters: $\alpha$ ($\text{MAX}$ Lower Bound) and $\beta$ ($\text{MIN}$ Upper Bound)
+To execute pruning during Depth-First Search (DFS) traversal, the algorithm maintains two dynamic boundary scalar variables along the active search path:
+
+1. **$\alpha$ (Alpha):** The highest (best) utility value that $\text{MAX}$ has guaranteed for itself so far along any evaluated path.
+   * Initialized at the root as $\alpha = -\infty$.
+   * $\text{MAX}$ nodes update $\alpha$ as $\alpha = \max(\alpha, v)$, pushing $\alpha$ upward as higher rewards are discovered.
+   * Represents $\text{MAX}$'s **strict lower bound** on payoff: $\text{MAX}$ will never accept a final outcome less than $\alpha$.
+
+2. **$\beta$ (Beta):** The lowest (best) utility value that $\text{MIN}$ has guaranteed for itself so far along any evaluated path.
+   * Initialized at the root as $\beta = +\infty$.
+   * $\text{MIN}$ nodes update $\beta$ as $\beta = \min(\beta, v)$, pushing $\beta$ downward as lower opponent scores are found.
+   * Represents $\text{MIN}$'s **strict upper bound** on $\text{MAX}$'s payoff: $\text{MIN}$ will never allow $\text{MAX}$ to achieve an outcome greater than $\beta$.
+
+```mermaid
+graph TD
+    A["MAX Node: Updates alpha = max(alpha, v)"] -->|"Pushes alpha down path"| B["MIN Node: Updates beta = min(beta, v)"]
+    B -->|"Pruning Triggered when alpha >= beta"| C["Pruned Subtree"]
+```
+
+### 3.1.3 The Pruning Criterion ($\alpha \ge \beta$)
+As DFS recurses down the game tree, the values of $\alpha$ and $\beta$ define a dynamically narrowing window of useful utility scores $[\alpha, \beta]$.
+
+**The Pruning Condition:**
+$$\alpha \ge \beta$$
+
+Whenever an evaluation causes $\alpha \ge \beta$ at a node, a **cutoff** is triggered immediately.
+
+**Mathematical Intuition:**
+* Suppose $\text{MIN}$ is evaluating a child node where its current running value drops to $\beta \le \alpha$.
+* Since $\text{MIN}$ minimizes, the final value returned by this $\text{MIN}$ node will be at most $\beta$.
+* However, an ancestor $\text{MAX}$ node already has a guaranteed path yielding $\alpha \ge \beta$.
+* Therefore, $\text{MAX}$ will never choose the branch leading to this $\text{MIN}$ node. Exploring any remaining child branches or subtrees beneath this node is completely pointlessly redundant and can be safely terminated.
+
+## 3.2 Algorithmic Trace & Execution Mechanics
+
+### 3.2.1 Parameter Propagation Down and Value Return Up the Tree
+During the recursive execution of Alpha-Beta search:
+1. **Downward Pass:** As DFS descends down the game tree, the current values of $(\alpha, \beta)$ are inherited and passed down from parent nodes to child nodes.
+2. **Upward Pass:** As terminal nodes or cutoff depth leaves are evaluated, scalar utility values $v$ are passed back up to parent nodes.
+   * At a $\text{MAX}$ node, $v = \max(v, \text{child val})$. If $v > \alpha$, then $\alpha$ is updated to $v$.
+   * At a $\text{MIN}$ node, $v = \min(v, \text{child val})$. If $v < \beta$, then $\beta$ is updated to $v$.
+3. **Threshold Check:** After each child branch evaluation, the node checks if $\alpha \ge \beta$. If $\text{True}$, the loop over remaining actions is broken immediately (pruning the unexpanded siblings).
+
+### 3.2.2 Comparative Trace: Single Leaf Cutoff vs. Entire Subtree Pruning
+To illustrate the power of Alpha-Beta pruning, consider two distinct execution scenarios:
+
+**Case 1: Single Leaf Cutoff**
+* $\text{MAX}$ at the root evaluates its first branch and obtains a guaranteed value of $\alpha = 3$.
+* $\text{MAX}$ moves to evaluate its second $\text{MIN}$ child branch. The first leaf child under this $\text{MIN}$ node evaluates to $2$.
+* $\text{MIN}$ updates its upper bound $\beta = 2$.
+* Since $\alpha = 3 \ge \beta = 2$, the condition $\alpha \ge \beta$ holds.
+* $\text{MIN}$ will yield at most $2$, while $\text{MAX}$ already has $3$. The remaining leaf siblings beneath this $\text{MIN}$ node are pruned.
+
+**Case 2: Entire Subtree Pruning**
+* Consider a deeper tree where $\text{MAX}$ at an internal node $B$ inherits $\alpha = 8$ from higher up the tree.
+* Node $B$ expands its first $\text{MIN}$ child, which evaluates to $\beta = 7$.
+* Immediately, $\alpha = 8 \ge \beta = 7$ triggers a cutoff at node $B$.
+* Rather than just skipping a single leaf node, the **entire unexpanded subtree** beneath $B$'s remaining action branches (which could contain thousands or millions of descendant nodes) is eliminated in a single computational step.
+
+```mermaid
+graph TD
+    Root["Root: MAX (alpha=8)"] --> BranchA["Branch A (Evaluated = 8)"]
+    Root --> BranchB["Branch B: MIN (beta=7)"]
+    
+    BranchB --> B1["Evaluated Leaf: 7"]
+    BranchB -. "PRUNED SUBTREE (alpha >= beta: 8 >= 7)" .-> B2["Unexpanded Subtree B2"]
+```
+
+## 3.3 Efficiency & Move Ordering Dynamics
+
+### 3.3.1 Best-Case Time Complexity ($O(b^{m/2})$) and Effective Search Depth Doubling
+The computational efficiency gained from Alpha-Beta Pruning depends fundamentally on **move ordering**—the sequence in which actions are expanded.
+
+In the **ideal best-case scenario**, where the strongest moves are always evaluated first at every node:
+* $\text{MAX}$ evaluates its highest-value move first, raising $\alpha$ as high as possible as early as possible.
+* $\text{MIN}$ evaluates its strongest counter-move first, lowering $\beta$ as low as possible as early as possible.
+
+Under optimal move ordering, Alpha-Beta Pruning reduces the effective branching factor from $b$ to $\sqrt{b}$. The time complexity reduces from $O(b^m)$ to:
+
+$$T_{\text{best}}(b, m) = O(b^{m/2}) = O((\sqrt{b})^m)$$
+
+**Practical Significance:**
+Since $b^{m/2} = (b^2)^{m/2} = b^m$ in terms of search effort, searching to depth $m$ with Alpha-Beta Pruning requires the same computational time as searching to depth $m/2$ with naive Minimax.
+* In other words, **Alpha-Beta Pruning effectively doubles the lookahead depth** reachable within the same processing time window.
+* If naive Minimax can search $4$ plies deep in 1 second, Alpha-Beta Pruning can search $8$ plies deep in 1 second (expanding 2 full turns per player instead of 1).
+
+### 3.3.2 Worst-Case Scenario ($O(b^m)$)
+In the **worst-case scenario**, where moves are evaluated in order from worst to best:
+* $\text{MAX}$ evaluates its weakest moves first, keeping $\alpha$ low.
+* $\text{MIN}$ evaluates its weakest counter-moves first, keeping $\beta$ high.
+* No cutoffs are triggered ($\alpha < \beta$ throughout the search).
+
+In this worst-case scenario, the algorithm is forced to explore every single node in the complete tree, degenerating back to the naive Minimax time complexity:
+
+$$T_{\text{worst}}(b, m) = O(b^m)$$
+
+### 3.3.3 Move Ordering Heuristics (Captures, Mobility, Board Control)
+Because the performance of Alpha-Beta search ranges from $O(b^{m/2})$ (best case) to $O(b^m)$ (worst case), modern AI game engines employ **move ordering heuristics** to sort legal actions before expanding child nodes:
+
+1. **Captures and Threats (MVV-LVA - Most Valuable Victim, Least Valuable Attacker):** Prioritizes capturing high-value opponent pieces with low-value pieces (e.g., Pawn capturing Queen).
+2. **Transposition Table Lookup:** Checks if the state was previously searched and re-orders the best move stored from earlier iterations first.
+3. **Killer Moves & History Heuristic:** Prioritizes moves that triggered alpha-beta cutoffs at the same depth level in sibling branches.
+4. **Positional Mobility and Center Control:** Orders moves that increase piece mobility or command central territory early in the search.
+
+## 3.4 Advanced Challenges in Depth-Limited Search
+
+### 3.4.1 Quiescence Search & Non-Quiescent Position Handling
+A primary risk in heuristic depth-limited search is evaluating a position at a depth limit $d$ that is **non-quiescent** (unstable or turbulent).
+
+* **Quiescent Position:** A stable position where no immediate tactical swings or major piece exchanges are occurring (e.g., standard positional maneuvering).
+* **Non-Quiescent Position:** A position mid-tactical sequence, such as immediately after a Queen capture where the opponent is poised to recapture on the next move.
+
+If a fixed-depth cutoff stops search directly on a non-quiescent state $s$, the static heuristic evaluation $\text{Eval}(s)$ will yield a wildly inaccurate value (e.g., reporting a massive $+9$ Material Advantage because it hasn't evaluated the immediate recapture).
+
+**Solution — Quiescence Search:**
+When search reaches the depth limit $d$, the engine checks if the position is non-quiescent. If non-quiescent, it extends the search beyond depth $d$ specifically along capture and tactical checking lines until a stable (quiescent) state is reached before applying $\text{Eval}(s)$.
+
+### 3.4.2 The Horizon Effect & Tactical Blind Spots
+The **Horizon Effect** occurs when an inevitable negative event (such as losing a piece or facing checkmate) lies just beyond the fixed search depth horizon $d$.
+
+**Example Mechanism:**
+* Suppose an engine searching at depth $d=5$ faces an unavoidable Queen capture occurring at depth $6$.
+* The AI may discover delaying tactics (such as giving useless sacrifices or repetitive checks) that push the unavoidable capture beyond the $d=5$ horizon.
+* To the $d=5$ search engine, these delay tactics appear to "save" the Queen, causing the AI to ruin its overall positional standing to delay a disaster it cannot ultimately prevent.
+
+```mermaid
+graph TD
+    A["Search Horizon (Depth d=5)"] --> B["AI sees no Queen loss at depth 1..5"]
+    B --> C["Selects bad delaying move"]
+    C --> D["Inevitable Queen Loss at Depth 6 (Beyond Horizon)"]
+```
+
+## 3.5 Modern Evolution of Adversarial Search
+
+### 3.5.1 Monte Carlo Tree Search (MCTS) & Stochastic Simulations
+In modern game AI for complex domains like Go (where branching factor $b \approx 250$ makes traditional Alpha-Beta pruning insufficient), classical search is augmented or replaced by **Monte Carlo Tree Search (MCTS)**:
+
+* Instead of evaluating all branches up to a fixed depth, MCTS builds an asymmetric search tree using **stochastic random or guided simulations (rollouts)**.
+* MCTS balances **exploration** (visiting under-sampled moves) and **exploitation** (focusing on high-win-rate branches) using upper confidence bounds applied to trees (UCT).
+
+### 3.5.2 Deep Reinforcement Learning & Learned Policy/Value Networks (AlphaZero)
+Modern systems like **AlphaZero** integrate Monte Carlo Tree Search with **Deep Neural Networks** trained via self-play reinforcement learning:
+
+1. **Policy Network ($\pi(a|s)$):** Replaces hand-crafted move ordering heuristics by directly predicting the probability distribution over legal actions, guiding search down high-promise branches.
+2. **Value Network ($v(s)$):** Replaces hand-tuned Shannon linear evaluation functions ($\sum\limits_{i=1}^n w_i \cdot f_i(s)$) with a deep neural network that evaluates complex board positions directly from raw board representations.
+
+This hybrid approach allows modern AI to evaluate a fraction of the nodes explored by classical engines while achieving superhuman playing strength across Chess, Shogi, and Go.
