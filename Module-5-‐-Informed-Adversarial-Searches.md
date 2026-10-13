@@ -110,3 +110,158 @@ To navigate combinatorial explosion, computer scientists employ two primary comp
    * **Mechanism:** Truncates the search tree at a fixed maximum depth limit $d < m$ using a cutoff test. Non-terminal leaf nodes at depth $d$ are evaluated using a **heuristic evaluation function** $\text{Eval}(s)$ that estimates winning probability without expanding to terminal states.
    * **Advantage:** Dramatically reduces execution time, making real-time search feasible.
    * **Trade-off:** Sacrifices complete decision optimality in exchange for computational tractability, introducing strategic risks such as tactical blind spots (horizon effects).
+
+# 2. Minimax Algorithm
+
+## 2.1 Core Minimax Principles & Game Theory Assumptions
+
+### 2.1.1 Optimal Play Assumption & Zero-Sum Payoffs
+The **Minimax algorithm** is a foundational decision-rule in game theory and artificial intelligence used for calculating the optimal move in two-player, zero-sum, turn-taking games with complete information. The core philosophical premise of Minimax is the **optimal play assumption**:
+* Both players — $\text{MAX}$ (the agent) and $\text{MIN}$ (the opponent)—are assumed to act with absolute rationality and zero errors.
+* $\text{MAX}$ aims to choose actions that lead to the highest possible utility payoff, while $\text{MIN}$ simultaneously chooses actions that minimize $\text{MAX}$'s payoff (which, in a zero-sum game, strictly maximizes $\text{MIN}$'s own payoff).
+* Consequently, $\text{MAX}$ plans its strategy under the pessimistic, worst-case assumption that every move will be met by $\text{MIN}$'s optimal, most damaging counter-move.
+
+### 2.1.2 Depth-First Search (DFS) Traversal & Value Propagation
+Computationally, Minimax operates by exploring the game tree using a recursive **Depth-First Search (DFS)** traversal:
+1. **Unfolding/Recursion Downward:** The algorithm starts at the root node (representing the current state $s$ where $\text{Player}(s) = \text{MAX}$) and recursively traverses down the tree along legal action edges until it reaches terminal states (leaf nodes) at depth $m$.
+2. **Terminal Evaluation:** Upon reaching leaf nodes, the algorithm evaluates their exact utility values using the game's objective utility function $\text{Utility}(s)$.
+3. **Value Propagation Upward (Backtracking):** As the recursion unwinds, values are backed up level-by-level from child nodes to parent nodes. At each ply, the parent node's value is calculated according to the player whose turn it is to move at that node.
+
+```mermaid
+graph TD
+    A["MAX Node: Pick max(children)"] --> B1["MIN Node 1: Pick min(children)"]
+    A --> B2["MIN Node 2: Pick min(children)"]
+    B1 --> C1["Terminal Leaf 1: Utility = +1"]
+    B1 --> C2["Terminal Leaf 2: Utility = -1"]
+    B2 --> C3["Terminal Leaf 3: Utility = 0"]
+    B2 --> C4["Terminal Leaf 4: Utility = +1"]
+```
+
+### 2.1.3 Mathematical Formulation of MAX and MIN Value Functions
+Let $\text{MinimaxValue}(s)$ denote the optimal minimax utility value associated with state $s$. The recursive mathematical definition of $\text{MinimaxValue}(s)$ is defined as follows:
+
+$$\text{MinimaxValue}(s) = \begin{cases} 
+                           \text{Utility}(s) & \text{if } \text{Terminal}(s) = \text{True} \\
+                           \\
+                           \max\limits_{a \in \text{Actions}(s)} \text{MinimaxValue}(\text{Result}(s, a)) & \text{if } \text{Player}(s) = \text{MAX} \\
+                           \\
+                           \min\limits_{a \in \text{Actions}(s)} \text{MinimaxValue}(\text{Result}(s, a)) & \text{if } \text{Player}(s) = \text{MIN} 
+                           \end{cases}$$
+
+Where $\text{Result}(s, a)$ is the transition function returning the successor state resulting from executing legal action $a$ in state $s$.
+
+Once the values for all child nodes $s' = \text{Result}(S_0, a)$ of the root state $S_0$ are backed up, $\text{MAX}$ selects the action $a^*$ that achieves the maximum utility value:
+
+$$a^* = \underset{a \in \text{Actions}(S_0)}{\mathop{argmax}} ~ \text{MinimaxValue}(\text{Result}(S_0, a))$$
+
+## 2.2 Algorithmic Mechanics & Step-by-Step Walkthrough
+
+### 2.2.1 Leaf/Terminal State Utilities & Ply Definitions
+In adversarial search terminology, a **ply** refers to a single move by one player (a level of depth in the game tree). A full turn consists of two plies: one move by $\text{MAX}$ followed by one move by $\text{MIN}$.
+
+For standard finite games like Tic-Tac-Toe, terminal states are explicitly evaluated as discrete utility values:
+* $\text{Utility}(s) = +1$ (Win for $\text{MAX}$)
+* $\text{Utility}(s) = 0$ (Draw / Tie)
+* $\text{Utility}(s) = -1$ (Loss for $\text{MAX}$ / Win for $\text{MIN}$)
+
+In general multi-state games, terminal utilities can be arbitrary integer or real numbers representing relative advantage.
+
+### 2.2.2 Concrete Trace of a 2-Ply Game Tree
+Consider a concrete 2-ply game tree where $\text{MAX}$ makes the first move at root node $R$, leading to three $\text{MIN}$ nodes ($A$, $B$, and $C$). Each $\text{MIN}$ node has subsequent legal actions reaching terminal leaf nodes with assigned integer utilities:
+
+```mermaid
+graph TD
+    Root["Root: MAX"] --> A["Node A: MIN"]
+    Root --> B["Node B: MIN"]
+    Root --> C["Node C: MIN"]
+    
+    A --> A1["Leaf A1: Utility = 3"]
+    A --> A2["Leaf A2: Utility = 12"]
+    A --> A3["Leaf A3: Utility = 8"]
+    
+    B --> B1["Leaf B1: Utility = 2"]
+    B --> B2["Leaf B2: Utility = 4"]
+    
+    C --> C1["Leaf C1: Utility = 14"]
+    C --> C2["Leaf C2: Utility = 5"]
+    C --> C3["Leaf C3: Utility = 2"]
+```
+
+**Step-by-Step Value Calculation:**
+1. **Evaluating Branch $A$ ($\text{MIN}$'s Turn):**
+   $\text{MIN}$ chooses between leaf outcomes $\{3, 12, 8\}$. Since $\text{MIN}$ minimizes utility:
+   $$\text{MinimaxValue}(A) = \min\limits(3, 12, 8) = 3$$
+2. **Evaluating Branch $B$ ($\text{MIN}$'s Turn):**
+   $\text{MIN}$ chooses between leaf outcomes $\{2, 4\}$. Minimizing utility gives:
+   $$\text{MinimaxValue}(B) = \min\limits(2, 4) = 2$$
+3. **Evaluating Branch $C$ ($\text{MIN}$'s Turn):**
+   $\text{MIN}$ chooses between leaf outcomes $\{14, 5, 2\}$. Minimizing utility gives:
+   $$\text{MinimaxValue}(C) = \min\limits(14, 5, 2) = 2$$
+4. **Evaluating Root $R$ ($\text{MAX}$'s Turn):**
+   $\text{MAX}$ now evaluates backed-up values from its child choices $\{A: 3, B: 2, C: 2\}$. Maximizing utility gives:
+   $$\text{MinimaxValue}(R) = \max\limits(3, 2, 2) = 3$$
+
+**Strategic Takeaway:** Although branch $C$ contains the absolute highest terminal leaf value in the entire tree ($14$ at node $C1$), $\text{MAX}$ cannot achieve $14$ because rational opponent $\text{MIN}$ will actively select action $C3$ (value $2$) to prevent $\text{MAX}$ from winning. Hence, $\text{MAX}$'s optimal choice is action $A$, securing a guaranteed minimum payoff of $3$.
+
+## 2.3 Complexity Analysis & Practical Limits
+
+### 2.3.1 Time Complexity ($O(b^m) $) and Space Complexity ($O(bm) $)
+Let $b$ represent the average branching factor (number of legal moves per state) and $m$ represent the maximum depth of the game tree (maximum plies to terminal leaf states).
+
+* **Time Complexity:** Because naive Minimax performs an exhaustive depth-first traversal of the full game tree, every leaf node must be generated and evaluated. The total number of generated leaf nodes is $b^m$, yielding a time complexity of:
+
+  $$T(b, m) = O(b^m)$$
+
+* **Space Complexity:** Because Minimax utilizes recursive Depth-First Search (DFS), it evaluates sibling subtrees sequentially rather than storing them simultaneously in memory. At any peak moment, the call stack only maintains the single active path of $m$ ancestor nodes, with each stack frame tracking its branch state and the best utility value found so far. Thus, memory requirement scales linearly with tree depth:
+
+  $$S(b, m) = O(bm)$$
+
+
+
+### 2.3.2 Intractability of Naive Minimax in Real-World Games
+While space complexity $O(bm)$ is modest and easily fits within memory, the exponential time complexity $O(b^m)$ makes complete Minimax search computationally impossible for non-trivial games:
+* **Tic-Tac-Toe:** $b \approx 3$, $m \approx 9 \implies 3^9 = 19,683$ states (computationally trivial, solved in milliseconds).
+* **Chess:** $b \approx 35$, $m \approx 80 \implies 35^{80} \approx 10^{40}$ leaf nodes. Even at 1 trillion evaluations per second, searching the full tree would require over $10^{20}$ years.
+* **Go:** $b \approx 250$, $m \approx 150 \implies 250^{150} \approx 10^{360}$ leaf nodes.
+
+Therefore, naive full-depth Minimax is intractable for complex real-world games, necessitating bounded search techniques.
+
+## 2.4 Heuristic Depth-Limited Minimax Search
+
+### 2.4.1 Cutoff States & Heuristic Evaluation Functions ($\text{Eval}(s) $)
+To make adversarial search computationally practical, standard implementations replace the complete search tree with a **Depth-Limited Search**:
+1. **Cutoff Test:** Replaces the terminal test $\text{Terminal}(s)$ with a depth cutoff test $\text{Cutoff}(s, d)$. The search is truncated when the current depth reaches a predetermined limit $d$ ($d \ll m$).
+2. **Heuristic Evaluation Function ($\text{Eval}(s) $):** Non-terminal states at cutoff depth $d$ are evaluated using a heuristic evaluation function $\text{Eval}(s)$ instead of the true terminal utility function $\text{Utility}(s)$.
+
+$$\text{Eval}(s) \approx \text{Expected Utility of state } s \text{ from MAX's perspective}$$
+
+An effective heuristic function must satisfy three essential operational properties:
+1. **Strong Correlation with Winning Probability:** States assigned higher evaluation scores must statistically correspond to higher actual probabilities of winning.
+2. **Computational Efficiency:** The evaluation function must calculate quickly so that the AI can explore a larger number of nodes within its real-time turn budget.
+3. **Exact Terminal Alignment:** At terminal states, $\text{Eval}(s)$ must equal the exact terminal utility: $\text{Eval}(s) = \text{Utility}(s)$.
+
+### 2.4.2 Claude Shannon’s Linear Evaluation Model for Chess (1950)
+In his landmark 1950 paper, Claude Shannon proposed replacing full-tree evaluation with a heuristic evaluation function based on domain-specific features recognized by expert chess players.
+
+Shannon formulated $\text{Eval}(s)$ as a weighted linear combination of domain features:
+
+$$\text{Eval}(s) = \sum\limits_{i=1}^{n} w_i \cdot f_i(s)$$
+
+Using vector notation, letting $\overrightarrow{w} = [w_1, w_2, \dots, w_n]^T$ represent the weight vector and $\overrightarrow{f}(s) = [f_1(s), f_2(s), \dots, f_n(s)]^T$ represent the state feature vector, the heuristic function is expressed as the inner product:
+
+$$\text{Eval}(s) = \overrightarrow{w}^T \cdot \overrightarrow{f}(s)$$
+
+### 2.4.3 Feature Selection ($f_i$) and Weighted Combinations ($\sum\limits_{i=1}^n w_i \cdot f_i(s) $)
+Key feature categories $f_i(s)$ introduced in Shannon's chess model include:
+1. **Material Advantage ($f_{\text{material}}$):** Net difference in piece counts weighted by standard piece values (Pawn $= 1$, Knight $= 3$, Bishop $= 3$, Rook $= 5$, Queen $= 9$).
+2. **Piece Mobility ($f_{\text{mobility}} $):** Number of legal moves available to each player, reflecting tactical flexibility.
+3. **King Safety ($f_{\text{king safety}}$):** Degree of pawn shield protection and surrounding enemy threat count around the king.
+4. **Pawn Structure ($f_{\text{pawn}}$):** Penalty for weak pawn formations (isolated, doubled, or backward pawns) and bonus for passed pawns.
+5. **Board Control ($f_{\text{control}}$):** Spatial control of key central squares ($d4, d5, e4, e5$).
+
+### 2.4.4 Dynamic Feature Weighting Across Game Phases
+Static feature weights $\overrightarrow{w}$ are insufficient because the strategic importance of features changes dynamically throughout different phases of a game:
+* **Opening Phase:** Mobility, center control, and king safety features carry high relative weight coefficients ($w_i$).
+* **Endgame Phase:** Pawn structure and passed-pawn progression carry significantly higher weight coefficients ($w_i$), whereas early-game opening control features lose relevance.
+
+Consequently, advanced engines dynamically adjust weight vectors $\overrightarrow{w}(t)$ as a function of game progress $t$, or learn feature representations automatically from data.
