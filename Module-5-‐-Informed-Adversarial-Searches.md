@@ -240,7 +240,7 @@ An effective heuristic function must satisfy three essential operational propert
 2. **Computational Efficiency:** The evaluation function must calculate quickly so that the AI can explore a larger number of nodes within its real-time turn budget.
 3. **Exact Terminal Alignment:** At terminal states, $\text{Eval}(s)$ must equal the exact terminal utility: $\text{Eval}(s) = \text{Utility}(s)$.
 
-### 2.4.2 Claude Shannon’s Linear Evaluation Model for Chess (1950)
+### 2.4.2 Claude Shannon’s Linear Evaluation Model for Chess (1950) [Heuristic Evaluation Function Example]
 In his landmark 1950 paper, Claude Shannon proposed replacing full-tree evaluation with a heuristic evaluation function based on domain-specific features recognized by expert chess players.
 
 Shannon formulated $\text{Eval}(s)$ as a weighted linear combination of domain features:
@@ -251,7 +251,7 @@ Using vector notation, letting $\overrightarrow{w} = [w_1, w_2, \dots, w_n]^T$ r
 
 $$\text{Eval}(s) = \overrightarrow{w}^T \cdot \overrightarrow{f}(s)$$
 
-### 2.4.3 Feature Selection ($f_i$) and Weighted Combinations ($\sum\limits_{i=1}^n w_i \cdot f_i(s) $)
+#### 2.4.2.1 Feature Selection ($f_i$) and Weighted Combinations ($\sum\limits_{i=1}^n w_i \cdot f_i(s) $)
 Key feature categories $f_i(s)$ introduced in Shannon's chess model include:
 1. **Material Advantage ($f_{\text{material}}$):** Net difference in piece counts weighted by standard piece values (Pawn $= 1$, Knight $= 3$, Bishop $= 3$, Rook $= 5$, Queen $= 9$).
 2. **Piece Mobility ($f_{\text{mobility}} $):** Number of legal moves available to each player, reflecting tactical flexibility.
@@ -259,7 +259,7 @@ Key feature categories $f_i(s)$ introduced in Shannon's chess model include:
 4. **Pawn Structure ($f_{\text{pawn}}$):** Penalty for weak pawn formations (isolated, doubled, or backward pawns) and bonus for passed pawns.
 5. **Board Control ($f_{\text{control}}$):** Spatial control of key central squares ($d4, d5, e4, e5$).
 
-### 2.4.4 Dynamic Feature Weighting Across Game Phases
+#### 2.4.2.2 Dynamic Feature Weighting Across Game Phases
 Static feature weights $\overrightarrow{w}$ are insufficient because the strategic importance of features changes dynamically throughout different phases of a game:
 * **Opening Phase:** Mobility, center control, and king safety features carry high relative weight coefficients ($w_i$).
 * **Endgame Phase:** Pawn structure and passed-pawn progression carry significantly higher weight coefficients ($w_i$), whereas early-game opening control features lose relevance.
