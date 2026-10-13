@@ -205,6 +205,76 @@ graph TD
 
 ## 2.3 Complexity Analysis & Practical Limits
 
+### 2.3.1 Time Complexity ($O(b^d) $) and Space Complexity ($O(b \cdot d) $): Concrete $b=2, d=3$ Example
+
+To understand the computational bounds of the Minimax algorithm, consider a concrete game tree with a branching factor $b = 2$ (each player has 2 legal moves) and lookahead depth $d = 3$ (the search looks 3 plies ahead):
+
+```mermaid
+graph TD
+    R["Depth 0 (Root: MAX) [R]"] --> A["Depth 1 (MIN) [A]"]
+    R --> B["Depth 1 (MIN) [B]"]
+    
+    A --> C["Depth 2 (MAX) [C]"]
+    A --> D["Depth 2 (MAX) [D]"]
+    
+    B --> E["Depth 2 (MAX) [E]"]
+    B --> F["Depth 2 (MAX) [F]"]
+    
+    C --> C1["Leaf: 3"]
+    C --> C2["Leaf: 5"]
+    
+    D --> D1["Leaf: 2"]
+    D --> D2["Leaf: 9"]
+    
+    E --> E1["Leaf: 1"]
+    E --> E2["Leaf: 8"]
+    
+    F --> F1["Leaf: 0"]
+    F --> F2["Leaf: 4"]
+```
+
+#### 1. Time Complexity (CPU Execution: $O(b^d)$)
+Time complexity represents the total number of node visits/operations the processor must perform. Because standard Minimax executes an exhaustive Depth-First Search (DFS) down to terminal states or cutoff depths, every single node in the game tree must be visited.
+
+* **Node Count Derivation by Depth Level:**
+  * Depth 0 (Root): $2^0 = 1$ node ($R$)
+  * Depth 1: $2^1 = 2$ nodes ($A, B$)
+  * Depth 2: $2^2 = 4$ nodes ($C, D, E, F$)
+  * Depth 3 (Leaves): $2^3 = 8$ leaf evaluations
+* **Total Node Visits:**
+  $$\sum\limits_{i=0}^{d} b^i = \sum\limits_{i=0}^{3} 2^i = 1 + 2 + 4 + 8 = 15 \text{ total node visits}$$
+* **DFS Traversal Sequence:**
+  1. $R \to A \to C \to \text{Evaluate}(3)$
+  2. $C \to \text{Evaluate}(5) \to \text{Compute } \max(3, 5) = 5 \text{ for } C$
+  3. $A \to D \to \text{Evaluate}(2)$
+  4. $D \to \text{Evaluate}(9) \to \text{Compute } \max(2, 9) = 9 \text{ for } D$
+  5. Compute $\min(5, 9) = 5$ for $A$
+  6. $R \to B \to \dots$ (repeats the DFS evaluation sequence for the right subtree $B, E, F$)
+
+As depth $d$ increases, CPU operations grow exponentially as $O(b^d)$. For example, increasing $d$ to $10$ requires $\sum\limits_{i=0}^{10} 2^i = 2^{11} - 1 = 2,047$ visits; at $d = 20$, it exceeds $2$ million operations.
+
+#### 2. Space Complexity (Memory / Call Stack: $O(b \cdot d)$)
+Space complexity is determined by the maximum call stack memory used at any single snapshot in time. Minimax does **not** retain all $15$ nodes in memory simultaneously. Once a sub-branch finishes evaluating and returns its score, its nodes are popped off the stack and memory is freed.
+
+* **Peak Memory Snapshot (Evaluating Leaf 3 at Depth 3):**
+  * **Frame 3:** $\text{minimax}(\text{Leaf } 3)$ $\leftarrow$ Currently evaluating score $3$
+  * **Frame 2:** $\text{minimax}(\text{Node } C)$ $\leftarrow$ Waiting for children ($3, 5$)
+  * **Frame 1:** $\text{minimax}(\text{Node } A)$ $\leftarrow$ Waiting for children ($C, D$)
+  * **Frame 0:** $\text{minimax}(\text{Node } R)$ $\leftarrow$ Waiting for children ($A, B$)
+* **RAM Footprint at Peak:**
+  * Depth 0: Node $R$ and its $2$ child action references ($A, B$) $\to 2$ references
+  * Depth 1: Node $A$ and its $2$ child action references ($C, D$) $\to 2$ references
+  * Depth 2: Node $C$ and its $2$ child action references ($3, 5$) $\to 2$ references
+  * **Total Peak Memory Held:** $b \cdot d = 2 \cdot 3 = 6$ node/action references in RAM.
+* **Backtracking and Memory Reuse:**
+  * After Leaf $3$ and Leaf $5$ are evaluated, Node $C$ computes $\max(3, 5) = 5$ and returns $5$ to Node $A$.
+  * Node $C$ and its leaf children are popped off the stack (freed from RAM).
+  * The exact same memory frames are then reused to evaluate Node $D$.
+
+Consequently, storing only the active ancestor path and scalar tracking state keeps the overall space complexity scaling linearly with depth as $S(b, d) = O(b \cdot d)$ rather than exponentially.
+
+
+
 ### 2.3.1 Time Complexity ($O(b^m) $) and Space Complexity ($O(bm) $)
 Let $b$ represent the average branching factor (number of legal moves per state) and $m$ represent the maximum depth of the game tree (maximum plies to terminal leaf states).
 
