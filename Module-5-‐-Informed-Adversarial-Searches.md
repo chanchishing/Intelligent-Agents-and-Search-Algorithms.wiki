@@ -384,30 +384,132 @@ During the recursive execution of Alpha-Beta search:
    * At a $\text{MIN}$ node, $v = \min(v, \text{child val})$. If $v < \beta$, then $\beta$ is updated to $v$.
 3. **Threshold Check:** After each child branch evaluation, the node checks if $\alpha \ge \beta$. If $\text{True}$, the loop over remaining actions is broken immediately (pruning the unexpanded siblings).
 
-### 3.2.2 Comparative Trace: Single Leaf Cutoff vs. Entire Subtree Pruning
-To illustrate the power of Alpha-Beta pruning, consider two distinct execution scenarios:
+# 3.2.2 Step-by-Step Alpha-Beta Trace Example ($b=2, d=3$)
 
-**Case 1: Single Leaf Cutoff**
-* $\text{MAX}$ at the root evaluates its first branch and obtains a guaranteed value of $\alpha = 3$.
-* $\text{MAX}$ moves to evaluate its second $\text{MIN}$ child branch. The first leaf child under this $\text{MIN}$ node evaluates to $2$.
-* $\text{MIN}$ updates its upper bound $\beta = 2$.
-* Since $\alpha = 3 \ge \beta = 2$, the condition $\alpha \ge \beta$ holds.
-* $\text{MIN}$ will yield at most $2$, while $\text{MAX}$ already has $3$. The remaining leaf siblings beneath this $\text{MIN}$ node are pruned.
+To illustrate the concrete execution mechanics of parameter propagation down the tree and the exact conditions under which pruning occurs, consider a complete binary game tree with branching factor $b=2$ and depth limit $d=3$.
 
-**Case 2: Entire Subtree Pruning**
-* Consider a deeper tree where $\text{MAX}$ at an internal node $B$ inherits $\alpha = 8$ from higher up the tree.
-* Node $B$ expands its first $\text{MIN}$ child, which evaluates to $\beta = 7$.
-* Immediately, $\alpha = 8 \ge \beta = 7$ triggers a cutoff at node $B$.
-* Rather than just skipping a single leaf node, the **entire unexpanded subtree** beneath $B$'s remaining action branches (which could contain thousands or millions of descendant nodes) is eliminated in a single computational step.
+### The Game Tree Architecture
+The search tree alternates between $\text{MAX}$ and $\text{MIN}$ layers down to depth $d=3$:
+* **Depth 0 (Root):** $\text{MAX}$ node $R$.
+* **Depth 1:** $\text{MIN}$ nodes $A$ and $B$.
+* **Depth 2:** $\text{MAX}$ nodes $C, D, E, F$.
+* **Depth 3 (Leaf Nodes):** Terminal/heuristic utility values $\{6, 7, 1, 2, 1, 0, 5, 8\}$.
 
 ```mermaid
 graph TD
-    Root["Root: MAX (alpha=8)"] --> BranchA["Branch A (Evaluated = 8)"]
-    Root --> BranchB["Branch B: MIN (beta=7)"]
+    R["Root R (MAX)"] --> A["Node A (MIN)"]
+    R --> B["Node B (MIN)"]
     
-    BranchB --> B1["Evaluated Leaf: 7"]
-    BranchB -. "PRUNED SUBTREE (alpha >= beta: 8 >= 7)" .-> B2["Unexpanded Subtree B2"]
+    A --> C["Node C (MAX)"]
+    A --> D["Node D (MAX)"]
+    
+    B --> E["Node E (MAX)"]
+    B --> F["Node F (MAX)"]
+    
+    C --> L1["Leaf: 6"]
+    C --> L2["Leaf: 7"]
+    
+    D --> L3["Leaf: 1"]
+    D --> L4["Leaf: 2"]
+    
+    E --> L5["Leaf: 1"]
+    E --> L6["Leaf: 0"]
+    
+    F --> L7["Leaf: 5"]
+    F --> L8["Leaf: 8"]
 ```
+
+---
+
+### Step-by-Step Execution Trace
+
+#### Phase 1: Exploring the Left Subtree ($A$)
+
+1. **Downward Pass to $C$ ($R \to A \to C$):**
+   * Root $R$ initializes boundary parameters $(\alpha = -\infty, \beta = +\infty)$ and passes them down through $A$ to node $C$.
+   * Node $C$ ($\text{MAX}$) evaluates leaf $6$ ($\alpha = \max(-\infty, 6) = 6$) and leaf $7$ ($\alpha = \max(6, 7) = 7$).
+   * Node $C$ returns value $7$ to parent node $A$.
+
+2. **Updating Bound at Node $A$ ($\text{MIN}$):**
+   * Node $A$ receives $7$ from $C$ and updates its upper bound:
+     $$\beta = \min(+\infty, 7) = 7$$
+   * Threshold check: $\alpha = -\infty < \beta = 7 \implies$ No cutoff. DFS continues to right child $D$.
+
+3. **Downward Pass to $D$ ($A \to D$):**
+   * Node $D$ ($\text{MAX}$) receives current bounds $(\alpha = -\infty, \beta = 7)$ from $A$.
+   * Node $D$ evaluates leaf $1$ ($\alpha = \max(-\infty, 1) = 1$) and leaf $2$ ($\alpha = \max(1, 2) = 2$).
+   * Node $D$ returns value $2$ to parent node $A$.
+
+4. **Updating Bound at Node $A$ and Backtracking to $R$:**
+   * Node $A$ receives $2$ from $D$ and updates its upper bound:
+     $$\beta = \min(7, 2) = 2$$
+   * Node $A$ finishes evaluating all children and returns value $2$ up to root $R$.
+
+5. **Updating Lower Bound at Root $R$ ($\text{MAX}$):**
+   * Root $R$ receives $2$ from $A$ and updates its guaranteed lower bound:
+     $$\alpha = \max(-\infty, 2) = 2$$
+   * **Strategic Benchmark:** Root $R$ now knows that choosing action $A$ guarantees a minimum payoff of at least $2$.
+
+---
+
+#### Phase 2: Exploring the Right Subtree ($B$) and Pruning Trigger
+
+6. **Downward Pass to $B$ ($R \to B$):**
+   * Root $R$ passes its updated lower bound $\alpha = 2$ and $\beta = +\infty$ down to node $B$ ($\text{MIN}$).
+   * Node $B$ inherits bounds $(\alpha = 2, \beta = +\infty)$.
+
+7. **Downward Pass to $E$ ($B \to E$):**
+   * Node $E$ ($\text{MAX}$) inherits $(\alpha = 2, \beta = +\infty)$ from $B$.
+   * Node $E$ evaluates leaf $1$ ($\alpha = \max(2, 1) = 2$) and leaf $0$ ($\alpha = \max(2, 0) = 2$).
+   * Node $E$ returns value $1$ to parent node $B$.
+
+8. **Updating Bound at Node $B$ and Triggering Pruning ($\alpha \ge \beta$):**
+   * Node $B$ ($\text{MIN}$) receives $1$ from $E$ and updates its upper bound:
+     $$\beta = \min(+\infty, 1) = 1$$
+   * **Pruning Criterion Check:** Node $B$ evaluates the condition $\alpha \ge \beta$:
+     $$\alpha = 2, \quad \beta = 1 \implies \mathbf{2 \ge 1 \quad (TRUE!)}$$
+   * **Cutoff Execution:** A pruning cutoff is triggered immediately at node $B$.
+   * **Outcome:** The remaining branch $F$ and its two descendant leaf nodes ($5$ and $8$) are completely pruned and skipped from expansion.
+
+```mermaid
+graph TD
+    R["Root R: MAX (alpha=2)"] --> A["Node A: MIN (beta=2, returns 2)"]
+    R --> B["Node B: MIN (beta=1 -> PRUNE!)"]
+    
+    A --> C["Node C: MAX (returns 7)"]
+    A --> D["Node D: MAX (returns 2)"]
+    
+    B --> E["Node E: MAX (returns 1)"]
+    B -. "PRUNED SUBTREE (alpha >= beta: 2 >= 1)" .-> F["Node F: MAX (PRUNED)"]
+    
+    C --> L1["Leaf: 6"]
+    C --> L2["Leaf: 7"]
+    
+    D --> L3["Leaf: 1"]
+    D --> L4["Leaf: 2"]
+    
+    E --> L5["Leaf: 1"]
+    E --> L6["Leaf: 0"]
+    
+    F -. "PRUNED" .-> L7["Leaf: 5 (PRUNED)"]
+    F -. "PRUNED" .-> L8["Leaf: 8 (PRUNED)"]
+```
+
+---
+
+### Plain-English Strategic Intuition
+
+> $\text{MAX}$ at root $R$ already secured a guaranteed payoff of $2$ by taking branch $A$. When exploring branch $B$, the first sub-branch $E$ returned $1$. Because node $B$ is controlled by opponent $\text{MIN}$, $\text{MIN}$ will choose the action that minimizes $\text{MAX}$'s payoff, guaranteeing that branch $B$ will yield **at most $1$** ($\le 1$). Since $\text{MAX}$ can already achieve $2$ via branch $A$, $\text{MAX}$ will never choose branch $B$. Therefore, exploring node $F$ and its descendant leaves ($5$ and $8$) is completely redundant and wasted computational effort.
+
+### Computational Performance Comparison
+
+Evaluating this $b=2, d=3$ game tree demonstrates the immediate processing savings achieved by Alpha-Beta Pruning:
+
+| Performance Metric | Exhaustive Minimax | Alpha-Beta Pruning | Computational Savings |
+| :--- | :---: | :---: | :---: |
+| **Evaluated Leaf Nodes** | $8$ | $6$ | **$25\%$ reduction** |
+| **Total Visited Nodes** | $15$ | $12$ | **$20\%$ reduction** |
+| **Pruned Nodes (Skipped)** | $0$ | $3$ (Node $F$, Leaf $5$, Leaf $8$) | **$3$ nodes eliminated** |
 
 ## 3.3 Efficiency & Move Ordering Dynamics
 
