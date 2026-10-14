@@ -597,3 +597,60 @@ Modern systems like **AlphaZero** integrate Monte Carlo Tree Search with **Deep 
 2. **Value Network ($v(s) $):** Replaces hand-tuned Shannon linear evaluation functions ($\sum\limits_{i=1}^n w_i \cdot f_i(s)$ ) with a deep neural network that evaluates complex board positions directly from raw board representations.
 
 This hybrid approach allows modern AI to evaluate a fraction of the nodes explored by classical engines while achieving superhuman playing strength across Chess, Shogi, and Go.
+
+# 4. Module Summary & Key Concepts Review
+
+## 4.1 Comparative Analysis Matrix
+
+The table below provides a comprehensive comparison across the three core search paradigms covered in this module: Standard Minimax, Alpha-Beta Pruning, and Heuristic Depth-Limited Minimax.
+
+| Comparison Feature | Exhaustive Minimax | Alpha-Beta Pruning (Exact) | Heuristic Depth-Limited Minimax |
+| :--- | :--- | :--- | :--- |
+| **Search Horizon** | Full depth $m$ (down to terminal leaf states) | Full depth $m$ (down to terminal leaf states) | Truncated cutoff depth $d$ ($d \ll m$) |
+| **Terminal Evaluation** | Exact game utility $\text{Utility}(s)$ | Exact game utility $\text{Utility}(s)$ | Heuristic function $\text{Eval}(s) = \overrightarrow{w}^T \cdot \overrightarrow{f}(s)$ |
+| **Best-Case Time Complexity** | $O(b^m)$ | $O(b^{m/2}) = O((\sqrt{b})^m)$ | $O(b^d)$ |
+| **Worst-Case Time Complexity** | $O(b^m)$ | $O(b^m)$ (if moves ordered worst to best) | $O(b^d)$ |
+| **Space Complexity** | $O(bm)$ (active DFS recursion stack) | $O(bm)$ (active DFS recursion stack) | $O(bd)$ (active DFS recursion stack) |
+| **Decision Optimality** | Guaranteed exact optimal move | Guaranteed exact optimal move (preserves Minimax) | Sub-optimal / Heuristic approximation |
+| **Key Dependency / Sensitivity** | Intractable for $b^m > 10^9$ | Highly dependent on move ordering heuristics | Dependent on feature quality & quiescence search |
+| **Practical Applicability** | Trivial games only (e.g., Tic-Tac-Toe) | Medium games or combined with depth limits | Real-world engines (Chess, Checkers, Go) |
+
+
+## 4.2 Core Mathematical & Algorithmic Formula Summary
+
+### 1. Zero-Sum Utility Property
+In a two-player zero-sum game, payoffs are strictly complementary across terminal states $s$:
+
+$$U_{\text{MAX}}(s) + U_{\text{MIN}}(s) = 0 \implies U_{\text{MIN}}(s) = -U_{\text{MAX}}(s)$$
+
+### 2. Minimax Value Recursive Equation
+The optimal minimax value for state $s$ is defined recursively as:
+
+$$\text{MinimaxValue}(s) = \begin{cases} 
+                           \text{Utility}(s) & \text{if } \text{Terminal}(s) = \text{True} \\
+                           \\
+                           \max\limits_{a \in \text{Actions}(s)} \text{MinimaxValue}(\text{Result}(s, a)) & \text{if } \text{Player}(s) = \text{MAX} \\
+                           \\
+                           \min\limits_{a \in \text{Actions}(s)} \text{MinimaxValue}(\text{Result}(s, a)) & \text{if } \text{Player}(s) = \text{MIN} 
+                           \end{cases}$$
+
+### 3. Root Optimal Move Selection
+At the root state $S_0$, player $\text{MAX}$ selects the action $a^*$ maximizing the backed-up minimax utility:
+
+$$a^* = \underset\{a \in \text{Actions}(S_0)} {\mathop{MinmaxValue}}~(\text{Result}(S_0, a))$$
+
+### 4. Shannon's Linear Heuristic Evaluation Model
+For cutoff states at depth $d$, state evaluation estimates winning probability via weighted features:
+
+$$\text{Eval}(s) = \sum\limits_{i=1}^{n} w_i \cdot f_i(s) = \overrightarrow{w}^T \cdot \overrightarrow{f}(s)$$
+
+### 5. Alpha-Beta Pruning Cutoff Condition
+Subtree elimination is triggered during DFS traversal whenever lower bound $\alpha$ meets or exceeds upper bound $\beta$:
+$$\alpha \ge \beta$$
+* **$\alpha$ (Alpha):** Highest score $\text{MAX}$ is guaranteed so far along active search path (initialized to $-\infty$).
+* **$\beta$ (Beta):** Lowest score $\text{MIN}$ is guaranteed so far along active search path (initialized to $+\infty$).
+
+### 6. Summary of Time & Space Complexities
+* **Exhaustive Minimax:** Time = $O(b^m)$, Space = $O(bm)$
+* **Alpha-Beta Pruning (Best Case):** Time = $O(b^{m/2})$, Space = $O(bm)$ — doubles effective lookahead depth.
+* **Depth-Limited Minimax:** Time = $O(b^d)$, Space = $O(bd)$
