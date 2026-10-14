@@ -354,6 +354,13 @@ To execute pruning during Depth-First Search (DFS) traversal, the algorithm main
    * $\text{MIN}$ nodes update $\beta$ as $\beta = \min(\beta, v)$, pushing $\beta$ downward as lower opponent scores are found.
    * Represents $\text{MIN}$'s **strict upper bound** on $\text{MAX}$'s payoff: $\text{MIN}$ will never allow $\text{MAX}$ to achieve an outcome greater than $\beta$.
 
+### Operational Rules for $\alpha$ and $\beta$ Updates
+
+| Node Type | What it updates from children | What it passes down unchanged | What it does NOT update |
+| :--- | :--- | :--- | :--- |
+| **MAX** | $\alpha = \max(\alpha, \text{child's return value})$ | $\beta$ (inherited from parent) | $\beta$ stays frozen |
+| **MIN** | $\beta = \min(\beta, \text{child's return value})$ | $\alpha$ (inherited from parent) | $\alpha$ stays frozen |
+
 ```mermaid
 graph TD
     A["MAX Node: Updates alpha = max(alpha, v)"] -->|"Pushes alpha down path"| B["MIN Node: Updates beta = min(beta, v)"]
@@ -529,7 +536,7 @@ Since $b^{m/2} = (b^2)^{m/2} = b^m$ in terms of search effort, searching to dept
 * In other words, **Alpha-Beta Pruning effectively doubles the lookahead depth** reachable within the same processing time window.
 * If naive Minimax can search $4$ plies deep in 1 second, Alpha-Beta Pruning can search $8$ plies deep in 1 second (expanding 2 full turns per player instead of 1).
 
-### 3.3.2 Worst-Case Scenario ($O(b^m)$)
+### 3.3.2 Worst-Case Scenario ($O(b^m) $)
 In the **worst-case scenario**, where moves are evaluated in order from worst to best:
 * $\text{MAX}$ evaluates its weakest moves first, keeping $\alpha$ low.
 * $\text{MIN}$ evaluates its weakest counter-moves first, keeping $\beta$ high.
@@ -586,7 +593,7 @@ In modern game AI for complex domains like Go (where branching factor $b \approx
 ### 3.5.2 Deep Reinforcement Learning & Learned Policy/Value Networks (AlphaZero)
 Modern systems like **AlphaZero** integrate Monte Carlo Tree Search with **Deep Neural Networks** trained via self-play reinforcement learning:
 
-1. **Policy Network ($\pi(a|s)$):** Replaces hand-crafted move ordering heuristics by directly predicting the probability distribution over legal actions, guiding search down high-promise branches.
-2. **Value Network ($v(s)$):** Replaces hand-tuned Shannon linear evaluation functions ($\sum\limits_{i=1}^n w_i \cdot f_i(s)$) with a deep neural network that evaluates complex board positions directly from raw board representations.
+1. **Policy Network ($\pi(a|s) $):** Replaces hand-crafted move ordering heuristics by directly predicting the probability distribution over legal actions, guiding search down high-promise branches.
+2. **Value Network ($v(s) $):** Replaces hand-tuned Shannon linear evaluation functions ($\sum\limits_{i=1}^n w_i \cdot f_i(s)$ ) with a deep neural network that evaluates complex board positions directly from raw board representations.
 
 This hybrid approach allows modern AI to evaluate a fraction of the nodes explored by classical engines while achieving superhuman playing strength across Chess, Shogi, and Go.
