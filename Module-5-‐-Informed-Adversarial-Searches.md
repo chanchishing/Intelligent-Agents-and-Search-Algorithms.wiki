@@ -205,7 +205,18 @@ graph TD
 
 ## 2.3 Complexity Analysis & Practical Limits
 
-### 2.3.1 Time Complexity ($O(b^d) $) and Space Complexity ($O(b \cdot d) $): Concrete $b=2, d=3$ Example
+### 2.3.1 Time Complexity ($O(b^m) $) and Space Complexity ($O(bm) $)
+Let $b$ represent the average branching factor (number of legal moves per state) and $m$ represent the maximum depth of the game tree (maximum plies to terminal leaf states).
+
+* **Time Complexity:** Because naive Minimax performs an exhaustive depth-first traversal of the full game tree, every leaf node must be generated and evaluated. The total number of generated leaf nodes is $b^m$, yielding a time complexity of:
+
+  $$T(b, m) = O(b^m)$$
+
+* **Space Complexity:** Because Minimax utilizes recursive Depth-First Search (DFS), it evaluates sibling subtrees sequentially rather than storing them simultaneously in memory. At any peak moment, the call stack only maintains the single active path of $m$ ancestor nodes, with each stack frame tracking its branch state and the best utility value found so far. Thus, memory requirement scales linearly with tree depth:
+
+  $$S(b, m) = O(bm)$$
+
+### 2.3.2 Time Complexity ($O(b^d) $) and Space Complexity ($O(b \cdot d) $): Concrete $b=2, d=3$ Example
 
 To understand the computational bounds of the Minimax algorithm, consider a concrete game tree with a branching factor $b = 2$ (each player has 2 legal moves) and lookahead depth $d = 3$ (the search looks 3 plies ahead):
 
@@ -233,7 +244,7 @@ graph TD
     F --> F2["Leaf: 4"]
 ```
 
-#### 1. Time Complexity (CPU Execution: $O(b^d)$)
+#### 1. Time Complexity (CPU Execution: $O(b^d) $)
 Time complexity represents the total number of node visits/operations the processor must perform. Because standard Minimax executes an exhaustive Depth-First Search (DFS) down to terminal states or cutoff depths, every single node in the game tree must be visited.
 
 * **Node Count Derivation by Depth Level:**
@@ -253,7 +264,7 @@ Time complexity represents the total number of node visits/operations the proces
 
 As depth $d$ increases, CPU operations grow exponentially as $O(b^d)$. For example, increasing $d$ to $10$ requires $\sum\limits_{i=0}^{10} 2^i = 2^{11} - 1 = 2,047$ visits; at $d = 20$, it exceeds $2$ million operations.
 
-#### 2. Space Complexity (Memory / Call Stack: $O(b \cdot d)$)
+#### 2. Space Complexity (Memory / Call Stack: $O(b \cdot d) $)
 Space complexity is determined by the maximum call stack memory used at any single snapshot in time. Minimax does **not** retain all $15$ nodes in memory simultaneously. Once a sub-branch finishes evaluating and returns its score, its nodes are popped off the stack and memory is freed.
 
 * **Peak Memory Snapshot (Evaluating Leaf 3 at Depth 3):**
@@ -273,22 +284,7 @@ Space complexity is determined by the maximum call stack memory used at any sing
 
 Consequently, storing only the active ancestor path and scalar tracking state keeps the overall space complexity scaling linearly with depth as $S(b, d) = O(b \cdot d)$ rather than exponentially.
 
-
-
-### 2.3.1 Time Complexity ($O(b^m) $) and Space Complexity ($O(bm) $)
-Let $b$ represent the average branching factor (number of legal moves per state) and $m$ represent the maximum depth of the game tree (maximum plies to terminal leaf states).
-
-* **Time Complexity:** Because naive Minimax performs an exhaustive depth-first traversal of the full game tree, every leaf node must be generated and evaluated. The total number of generated leaf nodes is $b^m$, yielding a time complexity of:
-
-  $$T(b, m) = O(b^m)$$
-
-* **Space Complexity:** Because Minimax utilizes recursive Depth-First Search (DFS), it evaluates sibling subtrees sequentially rather than storing them simultaneously in memory. At any peak moment, the call stack only maintains the single active path of $m$ ancestor nodes, with each stack frame tracking its branch state and the best utility value found so far. Thus, memory requirement scales linearly with tree depth:
-
-  $$S(b, m) = O(bm)$$
-
-
-
-### 2.3.2 Intractability of Naive Minimax in Real-World Games
+### 2.3.3 Intractability of Naive Minimax in Real-World Games
 While space complexity $O(bm)$ is modest and easily fits within memory, the exponential time complexity $O(b^m)$ makes complete Minimax search computationally impossible for non-trivial games:
 * **Tic-Tac-Toe:** $b \approx 3$, $m \approx 9 \implies 3^9 = 19,683$ states (computationally trivial, solved in milliseconds).
 * **Chess:** $b \approx 35$, $m \approx 80 \implies 35^{80} \approx 10^{40}$ leaf nodes. Even at 1 trillion evaluations per second, searching the full tree would require over $10^{20}$ years.
